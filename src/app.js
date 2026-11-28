@@ -652,7 +652,7 @@ document.addEventListener('change', (e) => {
     case 'rDiver': M('', (st) => A.setSheetDiver(st, id, el.checked)); break;
     case 'rNum': holdSheet(); M('', (st) => A.setSheetNum(st, id, d.k, el.value)); break;
     case 'rText': holdSheet(); M('', (st) => A.setSheetText(st, id, d.f, el.value)); break;
-    case 'base': M('', (st) => A.updateBoat(st, id, { base: el.value, otherBase: el.value === 'Autre' ? st.boats.find((b) => b.id === id).otherBase : '' })); break;
+    case 'base': M('', (st) => A.updateBoat(st, id, { base: el.value, baseAt: nowIso(), otherBase: el.value === 'Autre' ? st.boats.find((b) => b.id === id).otherBase : '' })); break; // choisie à la main : passe avant les réservations
     case 'baseFilter': ui.base = el.value; render(); break;
     case 'jWho': ui.journal.who = el.value; render(); break;
     case 'jBoat': ui.journal.boat = el.value; render(); break;

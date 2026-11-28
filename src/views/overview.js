@@ -1,7 +1,7 @@
 import { esc, fmtWDT, fmtDT, fmtD, plural, parseLocal, utcLabel, startOfDay, addDays, fmtMonth, norm } from '../util.js';
 import {
   boatStats, boatStatus, maintCounts, missingDates, fleetStats, FILTERS, matchFilter, pendingObs, sortBoats, nextDepartures,
-  baseLabel, BASES, pinnedEvents, isTight, inMartinique,
+  baseLabel, BASES, pinnedEvents, isTight, inMartinique, baseNow,
 } from '../model.js';
 import { ic } from '../icons.js';
 import { pill, bar, cd, empty } from './common.js';
@@ -86,7 +86,7 @@ function card(b, now, s) {
     ${minor.length ? `<div class="notes small">${minor.join('')}</div>` : ''}
     <footer>
       <select class="basesel" aria-label="Base de ${esc(b.name)}" data-chg="base" data-id="${b.id}">
-        <option value="">Sans base</option>${BASES.map((x) => `<option${b.base === x ? ' selected' : ''}>${x}</option>`).join('')}
+        <option value="">Sans base</option>${BASES.map((x) => `<option${baseNow(b) === x ? ' selected' : ''}>${x}</option>`).join('')}
       </select>
       ${stt.resa ? '<span class="small mut">En mer · d’après les réservations</span>' : `<button type="button" class="btn sm ${b.inRental ? '' : 'ghost'}" data-act="${b.inRental ? 'retAsk' : 'depAsk'}" data-id="${b.id}">${ic(b.inRental ? 'left' : 'send')} ${b.inRental ? 'Signaler le retour' : 'Signaler le départ'}</button>`}
     </footer>

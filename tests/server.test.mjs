@@ -285,3 +285,14 @@ test('options client : rien pour une location au départ de la Guadeloupe (embar
   assert.deepEqual(optionTaskOps(fakarava, { next }), []);
   assert.equal(optionTaskOps(fakarava, { next: { ...next, depBase: 'Le Marin' } }).length, 1);
 });
+
+test('réservations : date du dernier changement de place (pour la base choisie à la main)', async () => {
+  const { resaOps: ops } = await import('../server/resa.js');
+  const resaOf = (b, r) => ops(b, r).find((o) => o.k === 'resa')?.v;
+  const b = { id: 'x', name: 'Fakarava', base: 'Martinique', resa: { status: 'quay', base: 'Marina Bas-du-Fort', placeSince: '2026-11-20T10:00:00.000Z' } };
+  // même place : la date ne bouge pas
+  assert.equal(resaOf(b, { status: 'quay', base: 'Marina Bas-du-Fort', at: 'x' }).placeSince, '2026-11-20T10:00:00.000Z');
+  // nouvelle place : nouvelle date
+  const r2 = resaOf(b, { status: 'sea', retBase: 'Le Marin', at: 'y' });
+  assert.ok(r2.placeSince > '2026-11-20T10:00:00.000Z');
+});

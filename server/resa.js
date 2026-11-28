@@ -4,7 +4,7 @@
 // Données personnelles : on ne garde que les noms (client, skipper, hôtesse), jamais téléphone ni e-mail.
 import { applySync } from './lib.js';
 import { stable } from '../src/merge.js';
-import { homeBase } from '../src/model.js';
+import { homeBase, resaPlace } from '../src/model.js';
 
 export const RESA_HOURS = [6, 12, 16];
 /** Location au départ de la Martinique ? Les options d'une location qui part de Guadeloupe sont embarquées là-bas. */
@@ -119,6 +119,9 @@ export function resaOps(boat, r) {
   if (boat.inRental) fill('returnDate', ret);
   // parti hors de son port sans retour prévu (loué depuis l'autre île) : l'ancienne date des réservations n'a plus de sens
   if (boat.inRental && 'homeRet' in r && !r.homeRet && last.returnDate && boat.returnDate === last.returnDate) { set('returnDate', ''); keep.returnDate = ''; }
+  // depuis quand les réservations placent le bateau là (une base choisie à la main après cette date passe avant)
+  const was = resaPlace(boat), now = resaPlace({ resa: r });
+  r = { ...r, ...(now !== was || !boat.resa ? { placeSince: new Date().toISOString() } : boat.resa.placeSince ? { placeSince: boat.resa.placeSince } : {}) };
   set('resa', r);
   set('resaDates', keep);
   // Séjour en cours : dossier, client, skipper, dates, options → en-tête de la feuille retour (pendant la location dans Hublot).

@@ -547,3 +547,19 @@ test('Starlink : fiche remplie par un technicien, mot de passe jamais dans le jo
   assert.match(qrSvg('Hello'), /^<svg class="qr" viewBox="0 0 29 29"/);
   assert.throws(() => qrMatrix('x'.repeat(300)), /trop long/);
 });
+
+test('base choisie à la main sur la carte : passe avant une place des réservations pas à jour', async () => {
+  const { inMartinique, baseNow, manualBase } = await import('../src/model.js');
+  const b = { base: 'Martinique', resa: { status: 'quay', base: 'Marina Bas-du-Fort', placeSince: '2026-11-28T10:00:00.000Z' } };
+  assert.equal(inMartinique(b), false);
+  assert.equal(baseNow(b), 'Guadeloupe'); // le menu de la carte montre où le bateau est d'après les réservations
+  b.baseAt = '2026-11-28T21:30:00.000Z'; // on choisit Martinique sur la carte
+  assert.equal(manualBase(b), true);
+  assert.equal(inMartinique(b), true);
+  assert.equal(baseNow(b), 'Martinique');
+  b.resa = { status: 'sea', retBase: 'Le Marin', placeSince: '2026-11-29T01:00:00.000Z' }; // les réservations bougent : elles reprennent la main
+  assert.equal(manualBase(b), false);
+  assert.equal(inMartinique(b), true);
+  b.resa = { status: 'quay', base: 'Marina Bas-du-Fort', placeSince: '2026-12-06T01:00:00.000Z' };
+  assert.equal(inMartinique(b), false);
+});

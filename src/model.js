@@ -228,6 +228,7 @@ export function normalizeBoat(raw, i = 0) {
     resa: r.resa && typeof r.resa === 'object' ? r.resa : null,
     resaDates: r.resaDates && typeof r.resaDates === 'object' ? r.resaDates : null,
     ...(r.engineModel ? { engineModel: String(r.engineModel) } : {}),
+    ...(r.baseAt ? { baseAt: String(r.baseAt) } : {}),
     ...(r.starlink && typeof r.starlink === 'object' ? { starlink: normStarlink(r.starlink) } : {}),
   };
   const fixTask = (t) => ({ ...t, id: t.id || uid(), title: String(t.title || ''), done: !!t.done, blocked: !!t.blocked });
@@ -472,8 +473,22 @@ export function resaPlace(b) {
   // en mer : base d'arrivée du mouvement en cours (location ou convoyage)
   return r.status === 'sea' ? (r.retBase || r.cur?.retBase || r.cur?.depBase || '') : r.base || '';
 }
+/** Base correspondant à un port des réservations. */
+export const placeBase = (p) => (!p ? '' : MQ.test(p) ? 'Martinique' : /bas-du-fort|guadeloupe|pointe[- ]?[àa][- ]?pitre/i.test(p) ? 'Guadeloupe' : 'Autre');
+/**
+ * Base choisie à la main sur la carte, après le dernier changement de place donné par les réservations :
+ * c'est elle qui compte (réservations pas à jour). Dès que les réservations annoncent une nouvelle place, elles reprennent la main.
+ */
+export const manualBase = (b) => !!b.baseAt && (!b.resa?.placeSince || b.baseAt > b.resa.placeSince);
+/** Où est le bateau, pour l'affichage du menu de la carte : sa base, sauf si les réservations le placent ailleurs. */
+export function baseNow(b) {
+  const p = resaPlace(b);
+  if (!p || manualBase(b) || MQ.test(p)) return b.base || '';
+  return b.base === 'Martinique' ? placeBase(p) : b.base || '';
+}
 /** Le bateau est-il en Martinique ? Sa base dans Hublot, sauf si les réservations le placent ailleurs (loué en Guadeloupe). */
 export function inMartinique(b) {
+  if (manualBase(b)) return b.base === 'Martinique';
   const p = resaPlace(b);
   if (p && !MQ.test(p)) return false;
   return b.base === 'Martinique';

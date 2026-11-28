@@ -1,6 +1,6 @@
 import { esc, fmtD, fmtDT, fmtWDT, plural, parseLocal } from '../util.js';
 import {
-  boatStats, boatStatus, maintStatus, maintCounts, STARLINK_TYPES, engItems, engCounter, engineModelOf, engConf, engRecord, baseLabel, tplsOf, pinnedEvents, latestHours,
+  boatStats, boatStatus, maintStatus, maintCounts, manualBase, resaPlace, placeBase, STARLINK_TYPES, engItems, engCounter, engineModelOf, engConf, engRecord, baseLabel, tplsOf, pinnedEvents, latestHours,
   observationsOf, obsState, BASES, CATEGORIES, INTERVALS, TPL_CATS, TPL_OTHER, tplCatOf,
   pendingObs, crewOf, resaStay, isTight, resaMismatch, shortDossier, optsOf, optLabel,
 } from '../model.js';
@@ -400,6 +400,7 @@ function resaBlock(b, ui) {
     ${isTight(b) ? `<div class="resaopts"><span class="tag tight">${ic('clock')} Collé : repart le jour même</span></div>` : ''}
     ${!b.inRental && st?.options?.length ? `<p class="small mut">Options : ${st.options.map((o) => esc(`${o.label}${o.qty > 1 ? ` ×${o.qty}` : ''}`)).join(', ')} · ajoutées à la préparation, à cocher</p>` : ''}
     ${differs ? `<p class="small t-warn">Réservation : ${esc(fmtWDT(api))}${ui.isManager ? ` <button type="button" class="linkbtn" data-act="resaUse" data-id="${b.id}" data-v="${esc(api)}">Reprendre cette date</button>` : ''}</p>` : ''}
+    ${manualBase(b) && resaPlace(b) && placeBase(resaPlace(b)) !== b.base ? `<p class="small mut">Base choisie à la main : <b>${esc(b.base || 'aucune')}</b> · d’après les réservations : ${resaPlaceName(resaPlace(b))}</p>` : ''}
     ${resaMismatch(b) ? `<p class="small t-bad">${ic('alert')} Réservations : ${r.status === 'sea' ? 'en mer' : 'à quai'} · Hublot : ${b.inRental ? 'en location' : 'à quai'}. À vérifier.</p>` : ''}
     <p class="small mut resaat">Réservations mises à jour ${esc(fmtDT(r.at))}${ui.isManager ? ` · <button type="button" class="linkbtn" data-act="resaRefresh">Actualiser</button>` : ''}</p>
   </section>`;
