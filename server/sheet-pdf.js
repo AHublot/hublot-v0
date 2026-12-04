@@ -137,7 +137,7 @@ export function sheetPdf(boatName, r, { extra = [], current } = {}) {
     y += 6;
   };
   block('Défauts', C.bad, defs.map((d) => ({ title: d.title, sub: `${d.sec} · ${d.label}`, bill: d.bill })));
-  block('Observations du client et autre', C.amber, client.map((o) => ({ title: o.title, sub: o.blocked ? 'Bloquante' : '' })));
+  block('Observations du client et autre', C.amber, client.map((o) => ({ title: o.title, sub: o.blocked ? 'Importante' : '' })));
 
   // Détail des points, sur deux colonnes
   ensure(60);

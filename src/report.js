@@ -142,7 +142,7 @@ function boatSheet(name, x, month, baseName, today) {
     merges.push(`F${h}:H${h}`);
     x.basic.forEach((o) => {
       const r = add([C(dos(o), 'kSt'), D(o.origin, 'kDate'), C(o.title, 'kTxt'), C(obsState(o).label, 'kSt'), D(localDay(o.doneAt), 'kDate'),
-        C(o.blocked && !o.done ? 'Bloquante' : '', 'kNote'), C('', 'kNote'), C('', 'kNote')], Math.max(19, 14 * Math.ceil(o.title.length / 48) + 5));
+        C(o.blocked && !o.done ? 'Importante' : '', 'kNote'), C('', 'kNote'), C('', 'kNote')], Math.max(19, 14 * Math.ceil(o.title.length / 48) + 5));
       merges.push(`F${r}:H${r}`);
     });
   } else {

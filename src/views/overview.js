@@ -29,7 +29,7 @@ function hero(s, now, ui = {}) {
   const dInfo = (b, st) => (ask && signalDue(b, now) === 'd' ? '<b class="pj2-due">À signaler</b>' : '') || (b.inRental
     ? `${conv(b) ? 'Convoyage ' : ''}<b class="pj2-tight">Collé</b>`
     : st.open === 0 ? `${conv(b) ? 'Convoyage ' : ''}<b class="pj2-ok">Prêt</b>`
-    : [conv(b) ? 'Convoyage' : '', `${st.open} à finir${st.blocked ? ' · <i>bloquant</i>' : ''}`].filter(Boolean).join(' · '));
+    : [conv(b) ? 'Convoyage' : '', `${st.open} à finir${st.blocked ? ` · <i>${plural(st.blocked, 'importante', 'importantes')}</i>` : ''}`].filter(Boolean).join(' · '));
   const dRows = todo.map(({ b, st, d }, i) => chip(b.id, b.name, dw(d), dInfo(b, st), !b.inRental && i === 0 && d < addDays(day0, 1) && st.pct < 50, b.inRental)).join('');
   const chip2 = (id, name, when, n) => `<button type="button" class="pj2-chip" data-act="open" data-id="${id}"><b>${esc(name)}</b><span>${esc(when)}</span>${n != null ? `<i>${n}</i>` : ''}</button>`;
   const block = (list, noun, chipsHtml) => (list.length ? `<button type="button" class="pj2-more" data-act="pjMore" aria-expanded="${!!ui.pjAll}">${ui.pjAll ? 'Réduire' : `+ ${list.length} autre${list.length > 1 ? 's' : ''} ${noun}${list.length > 1 ? 's' : ''}`}</button>${ui.pjAll ? `<div class="pj2-chips">${chipsHtml}</div>` : ''}` : '');
@@ -47,7 +47,7 @@ function kpis(f, ui) {
   return `<section class="kpis" aria-label="Indicateurs">
     ${k('all', 'boat', f.count, 'Bateaux suivis', f.rental ? `${f.rental} en location` : '')}
     ${k('obs', 'list', f.obsOpen, 'Observations à traiter', 'hors tâches habituelles')}
-    ${k('blocked', 'flag', f.blocked, f.blocked > 1 ? 'Tâches bloquantes' : 'Tâche bloquante', f.blockedBoats ? `${plural(f.blockedBoats, 'bateau', 'bateaux')} concerné${f.blockedBoats > 1 ? 's' : ''}` : '', f.blocked ? 'bad' : '')}
+    ${k('blocked', 'alert', f.blocked, f.blocked > 1 ? 'Observations importantes' : 'Observation importante', f.blockedBoats ? `${plural(f.blockedBoats, 'bateau', 'bateaux')} concerné${f.blockedBoats > 1 ? 's' : ''}` : '', f.blocked ? 'bad' : '')}
     ${k('late', 'tool', f.late, 'Entretiens en retard', f.missing ? `${f.missing} date${f.missing > 1 ? 's' : ''} à renseigner` : '', f.late ? 'warn' : '')}
   </section>`;
 }
@@ -66,7 +66,6 @@ function card(b, now, s) {
   const due = s?.prefs?.autoDeparture !== false ? signalDue(b, now) : '';
   if (!b.inRental) {
     key.push(st.obsOpen ? `<span class="kchip warn">${ic('tool')} ${plural(st.obsOpen, 'observation', 'observations')} à traiter</span>` : `<span class="kchip ok">${ic('check')} Aucune observation</span>`);
-    if (st.blocked) key.push(`<span class="kchip bad">${ic('flag')} ${plural(st.blocked, 'bloquant', 'bloquants')}</span>`);
     if (st.optOpen) key.push(`<span class="kchip opt">${ic('bag')} ${plural(st.optOpen, 'option', 'options')} à embarquer</span>`);
   } else {
     const n = pendingObs(b).length;
@@ -76,7 +75,7 @@ function card(b, now, s) {
   if (mc.late) minor.push(`<button type="button" class="chipbtn t-warn" data-act="open" data-id="${b.id}" data-tab="maint">${ic('tool')} ${plural(mc.late, 'entretien en retard', 'entretiens en retard')}</button>`);
   if (miss) minor.push(`<button type="button" class="chipbtn t-mut" data-act="open" data-id="${b.id}" data-tab="maint">${plural(miss, 'date à renseigner', 'dates à renseigner')}</button>`);
   const sea = b.inRental || !!stt.resa;
-  const prep = sea ? '' : `<div class="prep"><div class="row between"><span class="pcount mono">${st.done}/${st.total} tâches</span><b class="mono">${st.pct} %</b></div>${bar(st.pct, st.blocked ? 'bad' : st.open ? '' : 'ok')}</div>`;
+  const prep = sea ? '' : `<div class="prep"><div class="row between"><span class="pcount mono">${st.done}/${st.total} tâches</span><b class="mono">${st.pct} %</b></div>${bar(st.pct, st.open ? '' : 'ok')}</div>`;
   const dateStr = b.inRental ? b.returnDate : stt.resa ? b.resa.nextRet : b.departure;
   const dateTxt = dateStr
     ? `<span class="dcol"><b>${sea ? 'Retour' : convDep(b) ? 'Convoyage' : 'Départ'} ${esc(fmtWDT(dateStr))}</b><em>${cdRel(dateStr, now)}</em></span>`
@@ -150,7 +149,7 @@ function obsOverview(boats, now) {
       <header><div class="grow"><h3><a href="#/boat/${b.id}/prep" data-act="open" data-id="${b.id}">${esc(b.name)}</a></h3>
         <p class="mut small">${b.departure ? `${ic('clock')} Départ ${esc(fmtDT(b.departure))} · ${cd(b.departure, now)}` : 'Pas de départ planifié'}</p></div>
         ${pill(st)}</header>
-      <p class="small mut"><b class="${nb ? 't-bad' : ''}">${plural(items.length, 'observation', 'observations')}</b>${nb ? ` dont ${plural(nb, 'bloquante', 'bloquantes')}` : ''}</p>
+      <p class="small mut"><b class="${nb ? 't-bad' : ''}">${plural(items.length, 'observation', 'observations')}</b>${nb ? ` dont ${plural(nb, 'importante', 'importantes')}` : ''}</p>
       <ul class="obslist">${items.map((t) => `<li class="${t.blocked ? 'blocked' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="false" aria-label="${esc(t.title)}" data-act="tgl" data-id="${b.id}" data-tid="${t.id}" data-fk="tgl-${t.id}">${ic('check')}</button><span>${esc(t.title)}${t.blocked ? ' <em class="t-bad">bloquant</em>' : ''}${t.bill ? ' <em class="t-bill">à refacturer</em>' : ''}${t.origin ? `<small class="mut"> · notée le ${esc(fmtD(t.origin))}</small>` : ''}</span></li>`).join('')}</ul>
       <footer><button type="button" class="btn sm" data-act="open" data-id="${b.id}">Ouvrir le bateau ${ic("right")}</button></footer></article>`;
   }).join('')}</div>`;

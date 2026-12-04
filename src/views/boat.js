@@ -34,7 +34,7 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
   const meta = [];
   const canEdit = !t.template && !t.opt;
   const editing = canEdit && editingTask === t.id;
-  if (t.blocked && !t.done) meta.push('<b class="t-bad">Bloquant</b>');
+  const imp = t.blocked && !t.done ? `<b class="t-bad imp" title="Importante" aria-label="Importante">${ic('alert')}</b>` : '';
   if (t.engDue) meta.push(`<b class="t-eng" title="Une fois cochée, l’entretien est noté au compteur actuel">${ic('engine')} Entretien moteur</b>`);
   if (t.bill) meta.push(`<b class="t-bill">${billText(t)}</b>`);
   if (t.bill && t.billed) meta.push(`<b class="t-ok">${ic('check')} Refacturé au client</b>`);
@@ -50,12 +50,12 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
   return `<li class="task ${editing ? 'editing' : ''} ${t.done ? 'done' : ''} ${t.blocked && !t.done ? 'blocked' : ''} ${t.bill ? 'billed' : ''}">${chk}
     <div class="tbody">${editing
       ? `<form class="tedit" data-form="tRename" data-id="${b.id}" data-tid="${t.id}"><input name="title" value="${esc(t.title)}" data-draft="te-${t.id}" aria-label="Modifier l’observation" autocomplete="off" autofocus><div class="row gap"><button type="submit" class="btn pri sm">Enregistrer</button><button type="button" class="btn sm" data-act="tEditNo">Annuler</button></div></form>`
-      : `<div class="ttl">${esc(t.opt ? optLabel(t) : t.title)}${canEdit ? `<button type="button" class="ttl-ed" title="Modifier le texte" data-act="tEdit" data-id="${b.id}" data-tid="${t.id}" aria-label="Modifier : ${esc(t.title)}">${ic('edit')}</button>` : ''}</div>`}${meta.length ? `<div class="tmeta">${meta.join('<span>·</span>')}</div>` : ''}
+      : `<div class="ttl">${esc(t.opt ? optLabel(t) : t.title)}${canEdit ? `<button type="button" class="ttl-ed" title="Modifier le texte" data-act="tEdit" data-id="${b.id}" data-tid="${t.id}" aria-label="Modifier : ${esc(t.title)}">${ic('edit')}</button>` : ''}</div>`}${meta.length || imp ? `<div class="tmeta">${imp}${meta.join('<span>·</span>')}</div>` : ''}
       ${!pending && isEngineCheck(t) ? engineHoursRow(b) : ''}
       ${t.bill && !pending ? `<div class="billf"><label class="bh"><input inputmode="decimal" value="${esc(String(t.hours || '').replace('.', ','))}" placeholder="0" aria-label="Heures à refacturer : ${esc(t.title)}" data-chg="billf" data-f="hours" data-id="${b.id}" data-tid="${t.id}" id="hrs-${t.id}"><span>h</span></label>
         <input class="bm" value="${esc(t.material || '')}" placeholder="Matériel utilisé" aria-label="Matériel à refacturer : ${esc(t.title)}" data-chg="billf" data-f="material" data-id="${b.id}" data-tid="${t.id}" id="mat-${t.id}" autocomplete="off">
         ${billedBox(b, t)}</div>` : ''}</div>
-    ${bill}${pending ? '' : `<button type="button" class="tbtn ${t.blocked ? 'on' : ''}" data-act="blk" data-id="${b.id}" data-tid="${t.id}" data-fk="blk-${t.id}" aria-pressed="${!!t.blocked}">${ic('flag')}<span>Bloquer</span></button>`}
+    ${bill}${pending ? '' : `<button type="button" class="tbtn ${t.blocked ? 'on' : ''}" data-act="blk" data-id="${b.id}" data-tid="${t.id}" data-fk="blk-${t.id}" aria-pressed="${!!t.blocked}" title="Importante : en rouge, en haut de la liste">${ic('alert')}<span>Important</span></button>`}
     <button type="button" class="ibtn" data-act="${pending ? 'delp' : 'del'}" data-id="${b.id}" data-tid="${t.id}" aria-label="Retirer : ${esc(t.title)}">${ic('x')}</button></li>`;
 }
 
@@ -125,8 +125,8 @@ function header(s, b, ui, now) {
         : `<b class="sbig">${dep ? esc(fmtWDT(b.departure)) : 'À renseigner'}</b><span class="mut small">${dep ? (dep > now ? 'Dans ' + cd(b.departure, now) : 'Départ dépassé') : 'Aucune date de départ'}</span>`}
     </div>
     <div><span class="eyebrow">Avancement</span><b class="sbig mono">${b.inRental ? '—' : st.pct + ' %'}</b>
-      ${b.inRental ? '<span class="mut small">Bateau en location</span>' : `${bar(st.pct, st.blocked ? 'bad' : st.open ? '' : 'ok')}<span class="mut small">${st.done}/${st.total} tâches</span>`}</div>
-    <div><span class="eyebrow">Points d’attention</span><b class="sbig ${st.blocked ? 't-bad' : ''}">${plural(st.blocked, 'bloquant', 'bloquants')}</b>
+      ${b.inRental ? '<span class="mut small">Bateau en location</span>' : `${bar(st.pct, st.open ? '' : 'ok')}<span class="mut small">${st.done}/${st.total} tâches</span>`}</div>
+    <div><span class="eyebrow">Points d’attention</span><b class="sbig ${st.blocked ? 't-bad' : ''}">${plural(st.blocked, 'importante', 'importantes')}</b>
       <span class="mut small">${mc.late} en retard · ${plural(mc.missing, 'date à renseigner', 'dates à renseigner')}</span></div>
   </section>
   ${resaBlock(b, ui)}
@@ -161,7 +161,7 @@ function tabPrep(s, b, ui, now) {
   const st = boatStats(b);
   const obsDraft = ui.drafts[`obs-${b.id}`] || '';
   const add = `<section class="panel addobs"><div class="ico">${ic('plus')}</div><h3>Ajouter mes observations</h3>
-    <p class="mut small">Une tâche par ligne, ou séparée par un point-virgule. Commence par <code>!</code> pour la marquer bloquante.</p>
+    <p class="mut small">Une tâche par ligne, ou séparée par un point-virgule. Commence par <code>!</code> pour la marquer importante.</p>
     <form data-form="obs" data-id="${b.id}">
       <textarea name="obs" rows="6" placeholder="Exemple :&#10;Vérifier la pompe de douche&#10;! Remplacer le feu de navigation" data-draft="obs-${b.id}" data-parse aria-label="Observations">${esc(obsDraft)}</textarea>
       <div class="row between wrap gap"><span class="small mut" data-parse-out></span>
@@ -275,7 +275,7 @@ function obsLine(o, b) {
   const meta = [];
   if (o.origin) meta.push(`Constatée le ${esc(fmtD(o.origin))}`);
   if (o.done && o.doneAt) meta.push(`réglée le ${esc(fmtD(o.doneAt))}`);
-  if (o.blocked && !o.done) meta.push('<b class="t-bad">bloquante</b>');
+  if (o.blocked && !o.done) meta.push(`<b class="t-bad imp" title="Importante" aria-label="Importante">${ic('alert')}</b>`);
   return `<li class="${o.bill ? 'billed' : ''}">${ostate(o)}<div><div class="ttl">${esc(o.title)}${o.bill ? ` <span class="billtag">${ic('euro')} ${billText(o)}</span>` : ''}</div>${meta.length ? `<div class="tmeta">${meta.join(' · ')}</div>` : ''}${o.bill ? `<div class="billf">${billedBox(b, o)}</div>` : ''}</div></li>`;
 }
 function tabArchives(s, b, ui) {

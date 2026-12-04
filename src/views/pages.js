@@ -16,7 +16,7 @@ export function teamView(s, ui) {
     const blocked = mine.reduce((a, b) => a + (b.inRental ? 0 : boatStats(b).blocked), 0);
     const edit = ui.teamEdit === n;
     return `<article class="panel member"><header><span class="avatar">${esc(initials(n))}</span><div><h3>${esc(n)}</h3>
-      <p class="mut small">${plural(mine.length, 'bateau', 'bateaux')} · ${plural(open, 'tâche restante', 'tâches restantes')}${blocked ? ` · <b class="t-bad">${blocked} bloquant${blocked > 1 ? 's' : ''}</b>` : ''}</p></div>
+      <p class="mut small">${plural(mine.length, 'bateau', 'bateaux')} · ${plural(open, 'tâche restante', 'tâches restantes')}${blocked ? ` · <b class="t-bad">${blocked} importante${blocked > 1 ? 's' : ''}</b>` : ''}</p></div>
       <button class="ibtn" data-act="memberDel" data-name="${esc(n)}" aria-label="Retirer ${esc(n)}">${ic('trash')}</button></header>
       <div class="chipwrap">${mine.length ? mine.map((b) => `<button class="chip sm" data-act="open" data-id="${b.id}">${esc(b.name)}</button>`).join('') : '<span class="mut small">Aucun bateau affecté</span>'}</div>
       <button class="linkbtn" data-act="teamEdit" data-name="${esc(n)}" aria-expanded="${edit}">${edit ? 'Fermer' : 'Modifier les affectations'}</button>
@@ -34,7 +34,7 @@ function renameForm(s, t, i) {
   const next = s.boats.filter((b) => b.inRental && (b.templates?.length ? b.templates : s.templates).includes(t)).length;
   const what = [prep ? `${plural(prep, 'préparation en cours', 'préparations en cours')}` : '', next ? `la liste du prochain retour (${plural(next, 'bateau', 'bateaux')} en location)` : ''].filter(Boolean).join(' et ');
   return `<form class="clren" data-form="clRename" data-i="${i}"><input name="title" value="${esc(t)}" aria-label="Nouvel intitulé" autocomplete="off" required>
-    <p class="mut small">${what ? `Change aussi ${what}.` : 'Aucun bateau ne l’utilise pour l’instant.'} Les réponses déjà données (cochée, par qui, bloquée, notes) sont gardées.</p>
+    <p class="mut small">${what ? `Change aussi ${what}.` : 'Aucun bateau ne l’utilise pour l’instant.'} Les réponses déjà données (cochée, par qui, importante, notes) sont gardées.</p>
     <div class="row gap"><button class="btn pri sm" type="submit">Enregistrer</button><button class="btn sm" type="button" data-act="clEditNo">Annuler</button></div></form>`;
 }
 export function checklistView(s, ui) {
@@ -209,7 +209,7 @@ export function accountsView(s, ui) {
       <div class="fld"><label class="k" for="ac-n">Prénom</label><input id="ac-n" name="name" autocomplete="off" required data-draft="ac-n"></div>
       <div class="fld"><label class="k" for="ac-e">E-mail (sert d’identifiant)</label><input id="ac-e" name="email" type="email" autocomplete="off" required data-draft="ac-e"></div>
       <div class="fld"><label class="k" for="ac-r">Rôle</label><select id="ac-r" name="role"><option value="tech">Technicien</option><option value="manager">Manager</option></select></div>
-      <p class="mut small">Technicien : cocher et bloquer des tâches, ajouter des observations, noter les heures moteur et les entretiens. Le reste (retours, refacturation, dates, équipe, listes, comptes) reste réservé au manager.</p>
+      <p class="mut small">Technicien : cocher des tâches, les marquer importantes, ajouter des observations, noter les heures moteur et les entretiens. Le reste (retours, refacturation, dates, équipe, listes, comptes) reste réservé au manager.</p>
       ${a.formErr ? `<p class="t-bad small" role="alert">${esc(a.formErr)}</p>` : ''}
       <div><button class="btn pri" type="submit" ${a.busy ? 'disabled' : ''}>Créer le compte</button></div></form></section></div>`;
 }

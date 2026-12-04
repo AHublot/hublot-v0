@@ -27,7 +27,7 @@ export function toggleBlock(s, id, tid) {
   const b = find(s, id), t = b.tasks.find((x) => x.id === tid);
   if (!t) return;
   t.blocked = !t.blocked;
-  log(b, `${t.blocked ? 'Marquée bloquante' : 'Blocage retiré'} : ${t.title}`);
+  log(b, `${t.blocked ? 'Marquée importante' : 'Plus importante'} : ${t.title}`);
 }
 /** « À refacturer » au propriétaire : une observation, jamais une tâche habituelle. */
 export function toggleBill(s, id, tid) {

@@ -235,6 +235,7 @@ span.tech { display: inline-flex; align-items: center; gap: 10px; font-size: 13p
 
 .tasks { border-top: 1px solid var(--line2); }
 .task { display: flex; align-items: center; gap: 12px; padding: 9px 2px; min-height: 58px; border-bottom: 1px solid var(--line2); }
+.tmeta .imp { display: inline-flex; vertical-align: -3px; margin-right: 2px; } .tmeta .imp .ic { width: 16px; height: 16px; }
 .task.blocked { background: linear-gradient(90deg, var(--bad-soft), transparent 70%); box-shadow: inset 3px 0 0 var(--bad); padding-left: 10px; }
 .chk { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--faint); background: var(--panel); display: grid; place-items: center; color: transparent; flex: none; }
 .chk .ic { width: 16px; height: 16px; stroke-width: 3; }

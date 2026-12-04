@@ -61,7 +61,7 @@ export function sheetMail(boat, r, cfg) {
 </td></tr></table></td></tr>
 <tr><td style="padding:14px 0 6px;font-size:16px;font-weight:bold;color:${defs.length ? '#c62f3b' : '#1b7f4b'}">${defs.length ? `${defs.length} défaut${defs.length > 1 ? 's' : ''}` : 'Aucun défaut'}</td></tr>
 ${defs.length ? `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${defs.map((d) => li(d.title, `${esc(d.sec)}${d.bill ? ' · <b style="color:#6b3fb4">À refacturer</b>' : ''}`, '#c62f3b')).join('')}</table></td></tr>` : ''}
-${client.length ? `<tr><td style="padding:10px 0 6px;font-size:16px;font-weight:bold;color:#0c2b3d">Observations du client et autre</td></tr><tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${client.map((o) => li(o.title, o.blocked ? '<b style="color:#c62f3b">Bloquante</b>' : '', '#a15c00')).join('')}</table></td></tr>` : ''}
+${client.length ? `<tr><td style="padding:10px 0 6px;font-size:16px;font-weight:bold;color:#0c2b3d">Observations du client et autre</td></tr><tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${client.map((o) => li(o.title, o.blocked ? '<b style="color:#c62f3b">Importante</b>' : '', '#a15c00')).join('')}</table></td></tr>` : ''}
 <tr><td style="padding:14px 0 4px;color:#5d6f7c;font-size:14px">La feuille complète est en pièce jointe (PDF).</td></tr>
 <tr><td style="padding:10px 0 4px"><a href="${esc(link)}" style="display:inline-block;background:#e5521f;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:9px">Ouvrir dans Hublot</a></td></tr>
 <tr><td style="padding-top:18px;color:#8a9aa6;font-size:12px">Envoyé automatiquement par Hublot · ACM Caraïbes</td></tr>

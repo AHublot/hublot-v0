@@ -20,7 +20,7 @@ export function boatReport(b, now = new Date()) {
   const blocked = open.filter((t) => t.blocked);
   const obs = open.filter((t) => !t.template && !t.blocked);
   const rec = open.filter((t) => t.template && !t.blocked);
-  if (blocked.length) L.push('', `🚫 Bloquant (${blocked.length}) :`, ...blocked.map((t) => `• ${t.title}`));
+  if (blocked.length) L.push('', `⚠️ Important (${blocked.length}) :`, ...blocked.map((t) => `• ${t.title}`));
   if (obs.length) L.push('', `🔧 Observations (${obs.length}) :`, ...obs.map((t) => `• ${t.title}`));
   if (rec.length) L.push('', `⬜ Habituel (${rec.length}) :`, ...rec.map((t) => `• ${t.title}`));
   if (!open.length) L.push('', '✅ Tout est fait.');
@@ -39,7 +39,7 @@ export function fleetReport(s, now = new Date()) {
     const st = boatStats(b);
     const d = b.departure ? dayDiff(b.departure, now) : null;
     const when = b.departure ? `${fmtWDT(b.departure)} (${d <= 0 ? 'aujourd’hui' : `J-${d}`})` : 'départ à fixer';
-    L.push(`• ${b.name} — ${when} — ${st.done}/${st.total}${st.blocked ? ` · 🚫 ${st.blocked} bloquant${st.blocked > 1 ? 's' : ''}` : ''}${st.obsOpen ? ` · 🔧 ${st.obsOpen}` : ''}`);
+    L.push(`• ${b.name} — ${when} — ${st.done}/${st.total}${st.blocked ? ` · ⚠️ ${st.blocked} important${st.blocked > 1 ? 's' : ''}` : ''}${st.obsOpen ? ` · 🔧 ${st.obsOpen}` : ''}`);
   });
   const rent = s.boats.filter((b) => b.inRental);
   if (rent.length) L.push('', '*En location*', ...rent.map((b) => `• ${b.name}${b.returnDate ? ` — retour ${fmtWDT(b.returnDate)}` : ''}`));

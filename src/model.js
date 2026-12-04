@@ -299,7 +299,6 @@ export function boatStatus(b) {
   // Bateaux des autres bases (Guadeloupe…) : on ne signale pas leurs départs, l'état vient des réservations.
   if (seaByResa(b)) return { key: 'rental', label: onConvoy(b) ? 'En convoyage' : 'En mer', resa: true };
   const st = boatStats(b);
-  if (st.blocked) return { key: 'blocked', label: 'Bloqué' };
   if (st.total && !st.open) return { key: 'ready', label: 'Prêt' };
   return { key: 'prep', label: 'En préparation' };
 }
@@ -380,7 +379,7 @@ export const missingDates = (b, now) => maintCounts(b, now).missing + (!b.inRent
 export const FILTERS = [
   { key: 'all', label: 'Tous les bateaux' },
   { key: 'rental', label: 'En location' },
-  { key: 'blocked', label: 'Bloqués' },
+  { key: 'blocked', label: 'Observations importantes' },
   { key: 'late', label: 'Entretien en retard' },
   { key: 'missing', label: 'Dates manquantes' },
   { key: 'ready', label: 'Listes terminées' },
