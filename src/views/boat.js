@@ -56,7 +56,24 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
         <input class="bm" value="${esc(t.material || '')}" placeholder="Matériel utilisé" aria-label="Matériel à refacturer : ${esc(t.title)}" data-chg="billf" data-f="material" data-id="${b.id}" data-tid="${t.id}" id="mat-${t.id}" autocomplete="off">
         ${billedBox(b, t)}</div>` : ''}</div>
     ${bill}${pending ? '' : `<button type="button" class="tbtn ${t.blocked ? 'on' : ''}" data-act="blk" data-id="${b.id}" data-tid="${t.id}" data-fk="blk-${t.id}" aria-pressed="${!!t.blocked}" title="Importante : en rouge, en haut de la liste">${ic('alert')}<span>Important</span></button>`}
-    <button type="button" class="ibtn" data-act="${pending ? 'delp' : 'del'}" data-id="${b.id}" data-tid="${t.id}" aria-label="Retirer : ${esc(t.title)}">${ic('x')}</button></li>`;
+    <button type="button" class="ibtn" data-act="${pending ? 'delp' : 'del'}" data-id="${b.id}" data-tid="${t.id}" aria-label="Retirer : ${esc(t.title)}">${ic('x')}</button>
+    <button type="button" class="tmore" data-act="tMenu" data-tid="${t.id}" aria-haspopup="dialog" aria-label="Actions : ${esc(t.title)}">${ic('more')}</button></li>`;
+}
+
+/** Téléphone : menu « … » d'une tâche (Modifier, Refacturer, Important, Retirer), en feuille depuis le bas. */
+function taskMenu(b, tid) {
+  const pend = (b.pendingOnReturn || []).find((x) => x.id === tid);
+  const t = pend || b.tasks.find((x) => x.id === tid);
+  if (!t) return '';
+  const canBill = !t.template && !t.opt && !t.engDue;
+  const it = (act, icn, label, cls = '', on = null) => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-tid="${t.id}"${on == null ? '' : ` aria-pressed="${on}"`}>${ic(icn)}<span>${label}</span></button>`;
+  return `<div class="tsheet-back" data-act="tMenuNo"></div><div class="tsheet" role="dialog" aria-modal="true" aria-label="Actions sur la tâche"><div class="grab"></div>
+    <p class="tsh-t">${esc(t.opt ? optLabel(t) : t.title)}</p>
+    ${!t.template && !t.opt ? it('tEdit', 'edit', 'Modifier le texte') : ''}
+    ${canBill ? it('bill', 'euro', t.bill ? 'Ne plus refacturer' : 'Refacturer au propriétaire', t.bill ? 'on' : '', !!t.bill) : ''}
+    ${pend ? '' : it('blk', 'alert', t.blocked ? 'Retirer « important »' : 'Marquer importante', t.blocked ? 'on imp' : 'imp', !!t.blocked)}
+    ${it(pend ? 'delp' : 'del', 'x', t.template ? 'Retirer la tâche' : 'Supprimer l’observation', 'danger')}
+    <button type="button" class="tsh-no" data-act="tMenuNo">Annuler</button></div>`;
 }
 
 /** Tâches habituelles rangées par catégorie (ordre des catégories, puis ordre de la liste). */
@@ -363,7 +380,7 @@ export function boatView(s, ui, id, now = new Date()) {
   if (!TABS.some((t) => t[0] === ui.tab)) ui.tab = 'prep';
   const body = ui.tab === 'maint' ? tabMaint(s, b, ui, now)
     : ui.tab === 'archives' ? tabArchives(s, b, ui) : ui.tab === 'starlink' ? tabStarlink(b, ui) : ui.tab === 'reglages' ? tabReglages(s, b, ui) : tabPrep(s, b, ui, now);
-  return header(s, b, ui, now) + `<div class="tabpane" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`;
+  return header(s, b, ui, now) + `<div class="tabpane" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>${ui.taskMenu && ui.tab === 'prep' ? taskMenu(b, ui.taskMenu) : ''}`;
 }
 
 // ---- Réservations : dossier, client, skipper, hôtesse, options (sous « Prochain départ ») ----------------

@@ -33,7 +33,7 @@ const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour']); // « back
 const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
-  'engDone', 'engFix', 'tEdit', 'tEditNo', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
+  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
 const TECH_CHG = new Set(['hours', 'baseFilter', 'rNote', 'rBill', 'rNum', 'rText', 'engF', 'sl']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes']);
 const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename']);
@@ -66,7 +66,7 @@ function hashFor(r) {
   if (r.name === 'retour') return `#/retour/${encodeURIComponent(r.id)}${r.sheet ? `/${encodeURIComponent(r.sheet)}` : ''}`;
   return r.name === 'boat' ? `#/boat/${encodeURIComponent(r.id)}/${ui.tab}` : r.name === 'overview' ? '#/' : `#/${r.name}`;
 }
-const PAGE_RESET = { rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
+const PAGE_RESET = { taskMenu: null, rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
 function go(name, id = null, tab = null) {
   if (isTech() && !TECH_PAGES.has(name)) { name = 'overview'; id = null; }
   ui.route = { name, id, ...(name === 'retour' ? { sheet: tab || null } : {}) };
@@ -408,6 +408,7 @@ document.addEventListener('click', (e) => {
   }
   const a = el.dataset.act, d = el.dataset, s = getState();
   if (isTech() && !TECH_ACTS.has(a)) return;
+  if (d.menu) ui.taskMenu = null; // une action du menu « … » d'une tâche referme le menu
   const id = d.id || (ui.route.name === 'boat' ? ui.route.id : null);
   const boat = s.boats.find((b) => b.id === id);
   const nm = boat ? boat.name : '';
@@ -456,6 +457,8 @@ document.addEventListener('click', (e) => {
     case 'tgl': { const t = boat?.tasks.find((x) => x.id === d.tid); ui.fx = t && !t.done ? d.tid : null; M('', (st) => A.toggleTask(st, id, d.tid, remote.user?.name || '')); ui.fx = null; break; }
     case 'blk': M('', (st) => A.toggleBlock(st, id, d.tid)); break;
     case 'tEdit': ui.editTask = d.tid; render(); setTimeout(() => { const i = document.querySelector(`[data-draft="te-${d.tid}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); break;
+    case 'tMenu': ui.taskMenu = d.tid; render(); break;
+    case 'tMenuNo': ui.taskMenu = null; render(); break;
     case 'tEditNo': delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); break;
     case 'bill': M('', (st) => A.toggleBill(st, id, d.tid)); setTimeout(() => document.getElementById(`hrs-${d.tid}`)?.focus(), 0); break;
     case 'del': M(`Tâche retirée`, (st) => A.deleteTask(st, id, d.tid)); break;
