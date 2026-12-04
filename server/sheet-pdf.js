@@ -29,14 +29,22 @@ export function sheetFileName(boatName, r) {
 }
 const hh = (v) => (v == null || v === '' ? '—' : `${String(v).replace('.', ',')} h`);
 
-/** Défauts (observations créées) et observations du client d'une feuille validée. */
-export function sheetFindings(r) {
+/** Défauts (observations créées) et observations du client d'une feuille validée.
+ *  `current` : texte actuel des observations créées par la feuille (corrigé depuis), par point (id du point, « c0 »… pour le client). */
+export function sheetFindings(r, current = new Map()) {
   const defs = [];
   for (const x of r.sheet || []) for (const it of x.items || []) {
     if (r.values?.[it.id] !== 'def') continue;
-    defs.push({ sec: x.title, label: it.label, title: sheetObsTitle({ ...it, sec: x }, r.notes?.[it.id]), bill: !!r.bill?.[it.id] });
+    defs.push({ sec: x.title, label: it.label, title: current.get(it.id) || sheetObsTitle({ ...it, sec: x }, r.notes?.[it.id]), bill: !!r.bill?.[it.id] });
   }
-  return { defs, client: clientObsList(r.clientObs || '') };
+  return { defs, client: clientObsList(r.clientObs || '').map((o, i) => (current.has(`c${i}`) ? { ...o, title: current.get(`c${i}`) } : o)) };
+}
+/** Texte actuel des observations nées de cette feuille (modifiées depuis), où qu'elles soient : préparation, à reprendre, archives. */
+export function sheetCurrent(boat, r) {
+  const out = new Map();
+  const all = [...(boat?.tasks || []), ...(boat?.pendingOnReturn || []), ...(boat?.history || []).flatMap((h) => h.tasks || [])];
+  for (const t of all) if (t && t.sheet === r.id && t.src && t.title && !out.has(t.src)) out.set(t.src, t.title);
+  return out;
 }
 
 /**
@@ -53,11 +61,11 @@ export function sheetExtras(boat, r) {
     .map((t) => ({ title: String(t.title || ''), blocked: !!t.blocked }));
 }
 
-export function sheetPdf(boatName, r, { extra = [] } = {}) {
+export function sheetPdf(boatName, r, { extra = [], current } = {}) {
   const doc = new Pdf({ title: `Feuille retour ${boatName}` });
   const L = 36, R = doc.w - 36, W = R - L, BOTTOM = doc.h - 46;
   let y = 34;
-  const found = sheetFindings(r), defs = found.defs;
+  const found = sheetFindings(r, current), defs = found.defs;
   const client = [...found.client, ...extra];
   const st = r.stay || {};
   const newPage = () => { doc.addPage(); y = 34; };

@@ -29,8 +29,11 @@ function engineHoursRow(b) {
   return `<div class="billf enghrs">${f('port', 'Bâbord')}${f('stbd', 'Tribord')}</div>`;
 }
 
+let editingTask = null; // observation en cours de modification (ui.editTask)
 function taskRow(b, t, { edit = false, pending = false } = {}) {
   const meta = [];
+  const canEdit = !t.template && !t.opt;
+  const editing = canEdit && editingTask === t.id;
   if (t.blocked && !t.done) meta.push('<b class="t-bad">Bloquant</b>');
   if (t.engDue) meta.push(`<b class="t-eng" title="Une fois cochée, l’entretien est noté au compteur actuel">${ic('engine')} Entretien moteur</b>`);
   if (t.bill) meta.push(`<b class="t-bill">${billText(t)}</b>`);
@@ -44,8 +47,10 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
   const bill = !pending && !t.template && !t.opt && !t.engDue
     ? `<button type="button" class="tbtn bill ${t.bill ? 'on' : ''}" data-act="bill" data-id="${b.id}" data-tid="${t.id}" data-fk="bill-${t.id}" aria-pressed="${!!t.bill}" title="À refacturer au propriétaire">${ic('euro')}<span>Refacturer</span></button>`
     : '';
-  return `<li class="task ${t.done ? 'done' : ''} ${t.blocked && !t.done ? 'blocked' : ''} ${t.bill ? 'billed' : ''}">${chk}
-    <div class="tbody"><div class="ttl">${esc(t.opt ? optLabel(t) : t.title)}</div>${meta.length ? `<div class="tmeta">${meta.join('<span>·</span>')}</div>` : ''}
+  return `<li class="task ${editing ? 'editing' : ''} ${t.done ? 'done' : ''} ${t.blocked && !t.done ? 'blocked' : ''} ${t.bill ? 'billed' : ''}">${chk}
+    <div class="tbody">${editing
+      ? `<form class="tedit" data-form="tRename" data-id="${b.id}" data-tid="${t.id}"><input name="title" value="${esc(t.title)}" data-draft="te-${t.id}" aria-label="Modifier l’observation" autocomplete="off" autofocus><div class="row gap"><button type="submit" class="btn pri sm">Enregistrer</button><button type="button" class="btn sm" data-act="tEditNo">Annuler</button></div></form>`
+      : `<div class="ttl">${esc(t.opt ? optLabel(t) : t.title)}${canEdit ? `<button type="button" class="ttl-ed" title="Modifier le texte" data-act="tEdit" data-id="${b.id}" data-tid="${t.id}" aria-label="Modifier : ${esc(t.title)}">${ic('edit')}</button>` : ''}</div>`}${meta.length ? `<div class="tmeta">${meta.join('<span>·</span>')}</div>` : ''}
       ${!pending && isEngineCheck(t) ? engineHoursRow(b) : ''}
       ${t.bill && !pending ? `<div class="billf"><label class="bh"><input inputmode="decimal" value="${esc(String(t.hours || '').replace('.', ','))}" placeholder="0" aria-label="Heures à refacturer : ${esc(t.title)}" data-chg="billf" data-f="hours" data-id="${b.id}" data-tid="${t.id}" id="hrs-${t.id}"><span>h</span></label>
         <input class="bm" value="${esc(t.material || '')}" placeholder="Matériel utilisé" aria-label="Matériel à refacturer : ${esc(t.title)}" data-chg="billf" data-f="material" data-id="${b.id}" data-tid="${t.id}" id="mat-${t.id}" autocomplete="off">
@@ -352,6 +357,7 @@ function tabReglages(s, b, ui) {
 }
 
 export function boatView(s, ui, id, now = new Date()) {
+  editingTask = ui.editTask || null;
   const b = s.boats.find((x) => x.id === id);
   if (!b) return `<div class="page-head"><h1>Bateau introuvable</h1></div>${empty('boat', 'Ce bateau n’existe plus', '', `<button class="btn" data-act="nav" data-to="overview">Retour à la flotte</button>`)}`;
   if (!TABS.some((t) => t[0] === ui.tab)) ui.tab = 'prep';

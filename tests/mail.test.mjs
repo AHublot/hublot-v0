@@ -126,3 +126,34 @@ test('PDF à jour : les observations ajoutées après la feuille, jusqu’au dé
     assert.equal((await fetch(base + `/api/sheet.pdf?boat=${b.id}&sheet=nope`, { headers: { cookie } })).status, 404);
   } finally { server.close(); }
 });
+
+test('observation modifiée : texte corrigé partout (y compris le PDF à jour), pas les options ni les tâches habituelles', async () => {
+  const { sheetCurrent } = await import('../server/sheet-pdf.js');
+  const db = fleet();
+  validateSheet(db);
+  let b = boatOf(db), r = b.returnSheets[0];
+  const fridge = b.tasks.find((t) => t.sheet === r.id && /Frigo/.test(t.title));
+  const client = b.tasks.find((t) => t.sheet === r.id && /WC/.test(t.title));
+  assert.equal(fridge.src, 'cui2');
+  assert.equal(client.src, 'c0');
+  // un technicien corrige deux observations nées de la feuille
+  const res = techDoes(db, (s, id) => { A.renameTask(s, id, fridge.id, 'Frigo : ne refroidit plus, thermostat HS'); A.renameTask(s, id, client.id, 'Fuite au WC arrière'); });
+  assert.deepEqual(res.rejected || [], []);
+  b = boatOf(db); r = b.returnSheets[0];
+  const pdf = sheetPdf(b.name, r, { current: sheetCurrent(b, r) }).toString('latin1');
+  assert.match(pdf, /thermostat HS/);
+  assert.match(pdf, /Fuite au WC arri\\350re/);
+  assert.doesNotMatch(pdf, /Fuite au WC avant/);
+  // la feuille elle-même (ce qui a été saisi au retour) ne change pas
+  assert.equal(r.clientObs, 'Fuite au WC avant');
+  // tâches habituelles et options client : pas modifiables ici
+  const s = M.normalizeState({ boats: [b] });
+  const tpl = s.boats[0].tasks.find((t) => t.template);
+  assert.equal(A.renameTask(s, b.id, tpl.id, 'Autre'), false);
+  s.boats[0].tasks.push({ id: 'o1', title: 'Option client : Paddle', opt: 'paddle', done: false });
+  assert.equal(A.renameTask(s, b.id, 'o1', 'Paddle x3'), false);
+  // « à reprendre au retour » aussi
+  s.boats[0].pendingOnReturn.push({ id: 'p1', title: 'Voile d’avant à recoudre', done: false });
+  assert.equal(A.renameTask(s, b.id, 'p1', 'Génois à recoudre'), true);
+  assert.equal(s.boats[0].pendingOnReturn.find((t) => t.id === 'p1').title, 'Génois à recoudre');
+});

@@ -33,10 +33,10 @@ const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour']); // « back
 const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
-  'engDone', 'engFix', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
+  'engDone', 'engFix', 'tEdit', 'tEditNo', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
 const TECH_CHG = new Set(['hours', 'baseFilter', 'rNote', 'rBill', 'rNum', 'rText', 'engF', 'sl']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes']);
-const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login']);
+const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename']);
 
 // ---- thème --------------------------------------------------------------------------
 let theme = LS.get('capdepart:theme') || 'system';
@@ -455,6 +455,8 @@ document.addEventListener('click', (e) => {
     // tâches
     case 'tgl': { const t = boat?.tasks.find((x) => x.id === d.tid); ui.fx = t && !t.done ? d.tid : null; M('', (st) => A.toggleTask(st, id, d.tid, remote.user?.name || '')); ui.fx = null; break; }
     case 'blk': M('', (st) => A.toggleBlock(st, id, d.tid)); break;
+    case 'tEdit': ui.editTask = d.tid; render(); setTimeout(() => { const i = document.querySelector(`[data-draft="te-${d.tid}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); break;
+    case 'tEditNo': delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); break;
     case 'bill': M('', (st) => A.toggleBill(st, id, d.tid)); setTimeout(() => document.getElementById(`hrs-${d.tid}`)?.focus(), 0); break;
     case 'del': M(`Tâche retirée`, (st) => A.deleteTask(st, id, d.tid)); break;
     case 'delp': M(`Point retiré`, (st) => A.deletePending(st, id, d.tid)); break;
@@ -613,6 +615,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.palette ? closePalette() : openPalette(); return; }
+  if (e.key === 'Escape' && ui.editTask && e.target.closest?.('.tedit')) { delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); return; }
   if (e.target.id === 'pq' && ui.palette) {
     const n = ui.palette.items.length;
     if (e.key === 'ArrowDown') { e.preventDefault(); ui.palette.i = (ui.palette.i + 1) % Math.max(1, n); $('#plist').innerHTML = paletteList(getState()); }
@@ -734,6 +737,12 @@ document.addEventListener('submit', (e) => {
       const alsoNow = ui.tplNow !== false;
       const ok = M('Tâche habituelle ajoutée', (st) => A.addBoatTemplate(st, id, t, alsoNow));
       if (ok === false) toast('Cette tâche est déjà dans la liste');
+      break;
+    }
+    case 'tRename': {
+      const tid = form.dataset.tid, v = g('title');
+      delete ui.drafts[`te-${tid}`]; ui.editTask = null;
+      if (v) M('Observation modifiée', (st) => A.renameTask(st, id, tid, v)); else render();
       break;
     }
     case 'engTypeAdd': { const l = g('label'); if (l) M('Entretien ajouté', (st) => A.addEngineType(st, l)); break; }

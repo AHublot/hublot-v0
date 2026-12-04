@@ -686,6 +686,14 @@ body.tech .panel:has(> [data-form="addEvent"]), body.tech [data-form="addEvent"]
 .kchip.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .kchip.rent { background: var(--rent-soft); color: var(--rent); }
 .bcard footer .btn:has(.duemark) { position: relative; padding-right: 30px; } .bcard footer .btn .duemark { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: inline-flex; opacity: .9; } .bcard footer .btn .duemark .ic { width: 15px; height: 15px; }
+.ttl-ed { display: inline-flex; vertical-align: -2px; margin-left: 6px; padding: 2px; color: var(--mut); border-radius: 6px; }
+.ttl-ed .ic { width: 14px; height: 14px; }
+.ttl-ed:hover { color: var(--tx); background: color-mix(in srgb, var(--mut) 14%, transparent); }
+@media (max-width: 860px) {
+  /* téléphone : en modification, le champ prend toute la largeur */
+  .task.editing .tbtn, .task.editing .ibtn { display: none; }
+}
+.tedit { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 4px; } .tedit input { width: 100%; font-weight: 600; }
 .kchip.calm { background: transparent; color: var(--mut); font-weight: 500; padding-left: 0; }
 .bwhen { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mut); }
 .bwhen b { color: var(--tx); font-weight: 600; } .bwhen em { font-style: normal; } .bwhen .ic { width: 13px; height: 13px; vertical-align: -2px; }

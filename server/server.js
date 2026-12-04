@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, normalize, extname, dirname } from 'node:path';
 import { initMail, mailConfig, mailSettings, saveMailSettings, enqueueSheets, processMail, mailStatus, sheetMail, brevoSend } from './mail.js';
-import { sheetPdf, sheetExtras, sheetFileName } from './sheet-pdf.js';
+import { sheetPdf, sheetExtras, sheetCurrent, sheetFileName } from './sheet-pdf.js';
 import { syncResa, resaInfo, dueSlot } from './resa.js';
 import { fileURLToPath } from 'node:url';
 import {
@@ -144,7 +144,7 @@ export function createApp({ db = openDb(), log = console, mailFetch = fetch } = 
       const r = (boat?.returnSheets || []).find((x) => x.id === String(url.searchParams.get('sheet') || ''));
       if (!r) return send(res, 404, { error: 'Feuille retour introuvable.' });
       const name = sheetFileName(boat.name, r);
-      return send(res, 200, sheetPdf(boat.name, r, { extra: sheetExtras(boat, r) }), {
+      return send(res, 200, sheetPdf(boat.name, r, { extra: sheetExtras(boat, r), current: sheetCurrent(boat, r) }), {
         'Content-Type': 'application/pdf', 'Cache-Control': 'no-store',
         'Content-Disposition': `inline; filename="${name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '')}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       });

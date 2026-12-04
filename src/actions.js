@@ -69,11 +69,18 @@ export function deletePending(s, id, tid) {
   b.pendingOnReturn = b.pendingOnReturn.filter((x) => x.id !== tid);
   log(b, `Retirée de la liste du retour : ${t.title}`);
 }
+/**
+ * Modifier le texte d'une observation (préparation ou « à reprendre au retour »).
+ * Pas les tâches habituelles (elles se renomment dans la liste) ni les options client (texte venu des réservations).
+ */
 export function renameTask(s, id, tid, title) {
-  const b = find(s, id), t = b.tasks.find((x) => x.id === tid);
-  if (!t || !title.trim()) return;
-  log(b, `Renommée : ${t.title} → ${title.trim()}`);
-  t.title = title.trim();
+  const b = find(s, id);
+  const t = b.tasks.find((x) => x.id === tid) || (b.pendingOnReturn || []).find((x) => x.id === tid);
+  const v = String(title || '').replace(/\s+/g, ' ').trim();
+  if (!t || !v || t.template || t.opt || t.title === v) return false;
+  log(b, `Observation modifiée : ${t.title} → ${v}`);
+  t.title = v;
+  return true;
 }
 /** Pendant une location, les observations vont dans « à reprendre au retour » (sinon elles seraient perdues). */
 export function addObservations(s, id, items) {
@@ -601,14 +608,14 @@ export function validateReturnSheet(s, id, user = '', now = new Date()) {
     // déjà noté (avec ou sans le contexte de la question) : pas de doublon
     if (open.has(norm(title)) || (it.kind !== 'mix' && open.has(norm(d.notes[it.id])))) return;
     open.add(norm(title));
-    const t = mkTask(title, false, { sheet: d.id, ...(d.stay?.dossier ? { dossier: d.stay.dossier } : {}), ...(d.bill[it.id] ? { bill: true } : {}) });
+    const t = mkTask(title, false, { sheet: d.id, src: it.id, ...(d.stay?.dossier ? { dossier: d.stay.dossier } : {}), ...(d.bill[it.id] ? { bill: true } : {}) });
     b.tasks.push(t);
     obsIds.push(t.id);
   });
-  clientObsList(d.clientObs).forEach((o) => {
+  clientObsList(d.clientObs).forEach((o, i) => {
     if (open.has(norm(o.title)) || open.has(norm(o.raw))) return;
     open.add(norm(o.title));
-    const t = mkTask(o.title, false, { blocked: o.blocked, sheet: d.id, ...(d.stay?.dossier ? { dossier: d.stay.dossier } : {}) });
+    const t = mkTask(o.title, false, { blocked: o.blocked, sheet: d.id, src: `c${i}`, ...(d.stay?.dossier ? { dossier: d.stay.dossier } : {}) });
     b.tasks.push(t);
     obsIds.push(t.id);
   });
