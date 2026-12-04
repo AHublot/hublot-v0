@@ -1,4 +1,4 @@
-import { esc, fmtWDT, fmtDT, fmtD, plural, parseLocal, utcLabel, startOfDay, addDays, fmtMonth, norm } from '../util.js';
+import { esc, fmtWDT, fmtDT, fmtD, plural, parseLocal, utcLabel, startOfDay, addDays, norm } from '../util.js';
 import {
   boatStats, boatStatus, maintCounts, missingDates, fleetStats, FILTERS, matchFilter, pendingObs, sortBoats, nextDepartures,
   baseLabel, BASES, pinnedEvents, isTight, inMartinique, baseNow, signalDue,
@@ -96,42 +96,6 @@ function card(b, now, s) {
   </article>`;
 }
 
-function board(boats, now) {
-  const DAYS = 21;
-  const t0 = startOfDay(now);
-  let head = '<span class="bh-name k">Bateau</span>';
-  for (let i = 0; i < DAYS; i++) {
-    const d = addDays(t0, i), w = d.getDay();
-    head += `<span class="bh ${w === 0 || w === 6 ? 'we' : ''} ${i === 0 ? 'td' : ''}"><em>${i === 0 || d.getDate() === 1 ? esc(fmtMonth(d)) : ''}</em>${'dlmmjvs'[w]}<b>${d.getDate()}</b></span>`;
-  }
-  head += '<span class="bh-end k">Départ</span>';
-  const groups = {};
-  boats.forEach((b) => (groups[baseLabel(b)] ||= []).push(b));
-  const order = (l) => ({ Martinique: 0, Guadeloupe: 1, 'Sans base': 9 }[l] ?? 5);
-  let rows = '';
-  Object.keys(groups).sort((a, b) => order(a) - order(b) || a.localeCompare(b, 'fr')).forEach((g) => {
-    rows += `<div class="bgroup k">${esc(g)}</div>`;
-    groups[g].forEach((b) => {
-      const st = boatStats(b);
-      const dep = !b.inRental && b.departure ? Math.round((startOfDay(parseLocal(b.departure)) - t0) / 864e5) : null;
-      const open = b.inRental && !b.returnDate;
-      const end = b.inRental ? (b.returnDate ? Math.min(DAYS - 1, Math.max(0, Math.round((startOfDay(parseLocal(b.returnDate)) - t0) / 864e5))) : DAYS - 1) : -1;
-      let cells = '';
-      for (let j = 0; j < DAYS; j++) {
-        const w = addDays(t0, j).getDay();
-        let cls = 'bc' + (w === 0 || w === 6 ? ' we' : ''), txt = '';
-        if (b.inRental && j <= end) cls = 'bc rent' + (open ? ' open' : '') + (j === end && !open ? ' last' : '');
-        else if (dep === j) { cls = 'bc dep'; txt = st.open; }
-        cells += `<span class="${cls}">${txt}</span>`;
-      }
-      const tail = b.inRental ? (b.returnDate ? `retour ${esc(fmtD(b.returnDate))}` : 'retour ?') : b.departure ? esc(fmtDT(b.departure)) : '—';
-      rows += `<button type="button" class="brow" data-act="open" data-id="${b.id}" aria-label="${esc(b.name)}"><span class="bn"><b>${esc(b.name)}</b><span class="mono mut">${b.inRental ? 'en location' : `${st.done}/${st.total}${st.blocked ? ` · ${st.blocked} bloq.` : ''}`}</span></span>${cells}<span class="bd mono">${tail}</span></button>`;
-    });
-  });
-  return `<div class="board"><div class="bgrid"><div class="bhead">${head}</div>${rows}</div></div>
-    <div class="legend small mut"><span><i class="sw rent"></i>en location, retour prévu</span><span><i class="sw rent open"></i>retour non renseigné</span><span><i class="sw dep"></i>départ · tâches restantes</span></div>`;
-}
-
 export function overviewView(s, ui, now = new Date()) {
   if (!s.boats.length) {
     return `<div class="page-head"><h1>Vue d’ensemble</h1></div>
@@ -149,7 +113,7 @@ export function overviewView(s, ui, now = new Date()) {
   const body = !list.length
     ? empty('search', 'Aucun bateau pour ce filtre', 'Change de filtre ou efface la recherche.', `<button class="btn" data-act="resetFilters">Tout afficher</button>`)
     : ui.filter === 'obs' ? obsOverview(list, now)
-    : ui.view === 'board' ? board(list, now) : `<div class="fleet">${list.map((b) => card(b, now, s)).join('')}</div>`;
+    : `<div class="fleet">${list.map((b) => card(b, now, s)).join('')}</div>`;
   return `<div class="page-head"><div><h1>Vue d’ensemble</h1><p class="mut">${esc(s.baseName)} · ${esc(utcLabel())}</p></div>
       <div class="row gap wrap"><a class="btn" target="_blank" rel="noopener" href="${waLink(fleetReport(s, now))}" data-act="copyWA" data-kind="fleet">${ic('send')} Point flotte WhatsApp</a>
       <button class="btn pri" data-act="toggleAdd">${ic('plus')} Ajouter un bateau</button></div></div>
@@ -159,7 +123,6 @@ export function overviewView(s, ui, now = new Date()) {
     <section class="fleet-head">
       <div><h2>${ui.filter === 'obs' ? 'Observations à traiter' : 'La flotte'} <span class="count mono">${list.length}</span></h2><p class="mut small">${ui.filter === 'obs' ? 'Les points notés hors tâches habituelles, bateau par bateau. Coche pour les régler.' : 'Martinique d’abord (par date de départ), puis les bateaux en location, puis les autres bases.'}</p>${ui.filter === 'obs' ? `<button type="button" class="btn sm" data-act="nav" data-to="backup">${ic('file')} Rapport Excel du mois</button>` : ''}</div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Affichage"><button type="button" class="${ui.view === 'cards' ? 'on' : ''}" data-act="view" data-v="cards" aria-pressed="${ui.view === 'cards'}">${ic('grid')} Cartes</button><button type="button" class="${ui.view === 'board' ? 'on' : ''}" data-act="view" data-v="board" aria-pressed="${ui.view === 'board'}">${ic('calendar')} Planning</button></div>
         ${bases.length > 1 ? `<select aria-label="Base" data-chg="baseFilter"><option value="all">Toutes les bases</option>${bases.map((x) => `<option${base === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
         <label class="search">${ic('search')}<input type="search" placeholder="Rechercher un bateau" value="${esc(ui.q)}" data-draft="q" data-live="q" aria-label="Rechercher un bateau"></label>
         ${ui.isManager ? `<button type="button" class="btn sm resabtn" data-act="resaRefresh" title="${esc(resaWhen(s))}">${ic('undo')} Actualiser les réservations</button>` : ''}
@@ -171,8 +134,7 @@ export function overviewView(s, ui, now = new Date()) {
     ${body}
     ${ui.fsheet ? `<div class="fsheet-back" data-act="fClose"></div><div class="fsheet" role="dialog" aria-modal="true" aria-label="Filtrer la flotte"><div class="grab"></div><h3>Filtrer la flotte</h3>
       ${FILTERS.map((x) => `<button type="button" class="fopt ${ui.filter === x.key ? 'on' : ''}" data-act="filter" data-v="${x.key}" aria-pressed="${ui.filter === x.key}"><span class="l"><span class="r"></span>${x.label}</span><span class="mono">${counts[x.key]}</span></button>`).join('')}
-      <div class="frow"><div><label>Affichage</label><div class="seg" role="group" aria-label="Affichage"><button type="button" class="${ui.view === 'cards' ? 'on' : ''}" data-act="view" data-v="cards" aria-pressed="${ui.view === 'cards'}">Cartes</button><button type="button" class="${ui.view === 'board' ? 'on' : ''}" data-act="view" data-v="board" aria-pressed="${ui.view === 'board'}">Planning</button></div></div>
-      ${bases.length > 1 ? `<div><label>Base</label><select aria-label="Base" data-chg="baseFilter"><option value="all">Toutes les bases</option>${bases.map((x) => `<option${base === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>` : ''}</div>
+      ${bases.length > 1 ? `<div class="frow"><div><label>Base</label><select aria-label="Base" data-chg="baseFilter"><option value="all">Toutes les bases</option>${bases.map((x) => `<option${base === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>` : ''}
       <button type="button" class="fgo" data-act="fClose">Voir ${plural(list.length, 'bateau', 'bateaux')}</button></div>` : ''}`;
 }
 

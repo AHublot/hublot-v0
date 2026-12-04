@@ -20,7 +20,7 @@ import { remote, detect, login, logout, startSync, onRemote, changePassword, imp
 
 const $ = (s, r = document) => r.querySelector(s);
 const ui = {
-  route: { name: 'overview', id: null }, depLater: {}, depKey: '', tab: 'prep', filter: 'all', base: 'all', q: '', view: 'cards', drafts: {},
+  route: { name: 'overview', id: null }, depLater: {}, depKey: '', tab: 'prep', filter: 'all', base: 'all', q: '', drafts: {},
   add: false, techs: false, banner: false, editRec: false, tplNow: true, confirm: null, obsF: 'all',
   xm: { month: '', boat: 'all' },
   teamEdit: null, cl: null, journal: { entries: null, loaded: false, err: '', who: 'all', type: 'all', boat: 'all', day: '', open: {}, hideResa: (() => { try { return localStorage.getItem('hublot:journalResa') !== 'show'; } catch { return true; } })() }, imp: null, impErr: null, palette: null, accounts: { list: null, loaded: false }, logoutBlock: null,
@@ -30,7 +30,7 @@ const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 // ---- rôles : le technicien a un espace réduit (le serveur applique les mêmes limites) -------
 const isTech = () => remote.mode === 'server' && remote.user?.role === 'tech';
 const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour']); // « backup » = Mon compte pour un technicien
-const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'view', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
+const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
   'engDone', 'engFix', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
@@ -425,7 +425,6 @@ document.addEventListener('click', (e) => {
     case 'baseAll': ui.base = 'all'; render(); break;
     case 'filter': ui.filter = d.v; ui.fsheet = false; if (ui.route.name !== 'overview') go('overview'); else render(); break;
     case 'resetFilters': ui.filter = 'all'; ui.base = 'all'; ui.q = ''; ui.drafts.q = ''; render(); break;
-    case 'view': ui.view = d.v; ui.fsheet = false; render(); break;
     case 'toggleAdd': ui.add = !ui.add; if (!ui.add) { delete ui.drafts['nb-name']; } if (ui.route.name !== 'overview') go('overview'); render(); if (ui.add) $('#nb-name')?.focus(); break;
     case 'goBackup': go('backup'); break;
     case 'logout': logout().then((r) => { if (r.blocked) ui.logoutBlock = r; else ui.loginErr = ''; render(); }); break;
