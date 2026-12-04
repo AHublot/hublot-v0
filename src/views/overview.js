@@ -1,10 +1,10 @@
 import { esc, fmtWDT, fmtDT, fmtD, plural, parseLocal, utcLabel, startOfDay, addDays, fmtMonth, norm } from '../util.js';
 import {
   boatStats, boatStatus, maintCounts, missingDates, fleetStats, FILTERS, matchFilter, pendingObs, sortBoats, nextDepartures,
-  baseLabel, BASES, pinnedEvents, isTight, inMartinique, baseNow,
+  baseLabel, BASES, pinnedEvents, isTight, inMartinique, baseNow, signalDue,
 } from '../model.js';
 import { ic } from '../icons.js';
-import { pill, bar, cd, empty } from './common.js';
+import { pill, bar, cd, cdRel, empty } from './common.js';
 import { fleetReport, waLink } from '../whatsapp.js';
 
 /** « Le point du jour » : départs à préparer et retours des prochains jours, chaque ligne ouvre le bateau. */
@@ -20,20 +20,22 @@ function hero(s, now, ui = {}) {
   const deps = mine.filter((b) => b.departure && parseLocal(b.departure) < horizon && (!b.inRental || (b.returnDate && b.departure >= b.returnDate && isTight(b))))
     .map((b) => ({ b, st: boatStats(b), d: parseLocal(b.departure) })).sort((x, y) => x.d - y.d);
   const all = deps, todo = all.slice(0, 3), more = all.slice(3); // tous les départs des prochains jours, prêts compris
-  const rets = mine.filter((b) => b.inRental && b.returnDate && parseLocal(b.returnDate) >= day0 && parseLocal(b.returnDate) < horizon)
+  const ask = s.prefs?.autoDeparture !== false;
+  const rets = mine.filter((b) => b.inRental && b.returnDate && (parseLocal(b.returnDate) >= day0 || (ask && signalDue(b, now))) && parseLocal(b.returnDate) < horizon)
     .sort((x, y) => parseLocal(x.returnDate) - parseLocal(y.returnDate));
   const retsTop = rets.slice(0, 3), retsMore = rets.slice(3);
   const chip = (id, name, when, info, hot, tight) => `<button type="button" class="pj2-row ${hot ? 'hot' : ''} ${tight ? 'tight' : ''}" data-act="open" data-id="${id}"><b class="pj2-n">${esc(name)}</b><span class="pj2-w">${esc(when)}</span><span class="pj2-i">${info}</span></button>`;
-  const dInfo = (b, st) => b.inRental
+  const toSignal = (b) => (ask && signalDue(b, now) ? ' <b class="pj2-due">À signaler</b>' : '');
+  const dInfo = (b, st) => (ask && signalDue(b, now) === 'd' ? '<b class="pj2-due">À signaler</b>' : '') || (b.inRental
     ? `${conv(b) ? 'Convoyage ' : ''}<b class="pj2-tight">Collé</b>`
     : st.open === 0 ? `${conv(b) ? 'Convoyage ' : ''}<b class="pj2-ok">Prêt</b>`
-    : [conv(b) ? 'Convoyage' : '', `${st.open} à finir${st.blocked ? ' · <i>bloquant</i>' : ''}`].filter(Boolean).join(' · ');
+    : [conv(b) ? 'Convoyage' : '', `${st.open} à finir${st.blocked ? ' · <i>bloquant</i>' : ''}`].filter(Boolean).join(' · '));
   const dRows = todo.map(({ b, st, d }, i) => chip(b.id, b.name, dw(d), dInfo(b, st), !b.inRental && i === 0 && d < addDays(day0, 1) && st.pct < 50, b.inRental)).join('');
   const chip2 = (id, name, when, n) => `<button type="button" class="pj2-chip" data-act="open" data-id="${id}"><b>${esc(name)}</b><span>${esc(when)}</span>${n != null ? `<i>${n}</i>` : ''}</button>`;
   const block = (list, noun, chipsHtml) => (list.length ? `<button type="button" class="pj2-more" data-act="pjMore" aria-expanded="${!!ui.pjAll}">${ui.pjAll ? 'Réduire' : `+ ${list.length} autre${list.length > 1 ? 's' : ''} ${noun}${list.length > 1 ? 's' : ''}`}</button>${ui.pjAll ? `<div class="pj2-chips">${chipsHtml}</div>` : ''}` : '');
   const dMore = block(more, 'départ', more.map(({ b, st, d }) => chip2(b.id, b.name, dw(d), b.inRental || !st.open ? null : st.open)).join(''));
   const rMore = block(retsMore, 'retour', retsMore.map((b) => chip2(b.id, b.name, dw(parseLocal(b.returnDate)))).join(''));
-  const rRows = retsTop.map((b) => chip(b.id, b.name, dw(parseLocal(b.returnDate)), 'retour')).join('');
+  const rRows = retsTop.map((b) => chip(b.id, b.name, dw(parseLocal(b.returnDate)), `retour${toSignal(b)}`)).join('');
   return `<section class="hero pj2"><h2>Le point du jour <span>· ${esc(fmtWDT(now).split(',')[0])}</span></h2>
     <div class="pj2-grid"><div><h3>${ic('boat')} Départs</h3>${dRows || '<p class="mut small">Aucun départ prévu</p>'}${dMore}</div>
     <div><h3>${ic('left')} Retours</h3>${rRows || '<p class="mut small">Aucun retour prévu</p>'}${rMore}</div></div></section>`;
@@ -61,6 +63,7 @@ function card(b, now, s) {
   const dep = !b.inRental && parseLocal(b.departure);
   // l'essentiel, en haut : où en est la préparation, ce qu'il reste à traiter
   const key = [];
+  const due = s?.prefs?.autoDeparture !== false ? signalDue(b, now) : '';
   if (!b.inRental) {
     key.push(st.obsOpen ? `<span class="kchip warn">${ic('tool')} ${plural(st.obsOpen, 'observation', 'observations')} à traiter</span>` : `<span class="kchip ok">${ic('check')} Aucune observation</span>`);
     if (st.blocked) key.push(`<span class="kchip bad">${ic('flag')} ${plural(st.blocked, 'bloquant', 'bloquants')}</span>`);
@@ -76,7 +79,7 @@ function card(b, now, s) {
   const prep = sea ? '' : `<div class="prep"><div class="row between"><span class="pcount mono">${st.done}/${st.total} tâches</span><b class="mono">${st.pct} %</b></div>${bar(st.pct, st.blocked ? 'bad' : st.open ? '' : 'ok')}</div>`;
   const dateStr = b.inRental ? b.returnDate : stt.resa ? b.resa.nextRet : b.departure;
   const dateTxt = dateStr
-    ? `<span class="dcol"><b>${sea ? 'Retour' : convDep(b) ? 'Convoyage' : 'Départ'} ${esc(fmtWDT(dateStr))}</b><em>${sea || dep > now ? 'dans' : 'dépassé depuis'} ${cd(dateStr, now)}</em></span>`
+    ? `<span class="dcol"><b>${sea ? 'Retour' : convDep(b) ? 'Convoyage' : 'Départ'} ${esc(fmtWDT(dateStr))}</b><em>${cdRel(dateStr, now)}</em></span>`
     : `<span class="mut">${sea ? (b.inRental && !inMartinique(b) ? 'Retour au Marin pas encore prévu' : 'Retour à renseigner') : 'Pas de départ planifié'}</span>`;
   return `<article class="bcard ${stt.key}${inMartinique(b) ? '' : ' other'}" data-open="${b.id}">
     <header><span class="bico fp"><img src="icons/${isFP(b) ? 'fp' : 'lagoon'}-mark.png" alt="" width="28" height="28" decoding="async"></span><h3>${esc(b.name)}</h3>${pill(stt)}${isTight(b) ? `<span class="pill tight" title="Rentre le matin et repart le soir même">${ic('clock')} Collé</span>` : ''}</header>
@@ -88,7 +91,7 @@ function card(b, now, s) {
       <select class="basesel" aria-label="Base de ${esc(b.name)}" data-chg="base" data-id="${b.id}">
         <option value="">Sans base</option>${BASES.map((x) => `<option${baseNow(b) === x ? ' selected' : ''}>${x}</option>`).join('')}
       </select>
-      ${stt.resa ? '<span class="small mut">En mer · d’après les réservations</span>' : `<button type="button" class="btn sm ${b.inRental ? '' : 'ghost'}" data-act="${b.inRental ? 'retAsk' : 'depAsk'}" data-id="${b.id}">${ic(b.inRental ? 'left' : 'send')} ${b.inRental ? 'Signaler le retour' : 'Signaler le départ'}</button>`}
+      ${stt.resa ? '<span class="small mut">En mer · d’après les réservations</span>' : `<button type="button" class="btn sm ${due ? 'pri' : b.inRental ? '' : 'ghost'}" data-act="${b.inRental ? 'retAsk' : 'depAsk'}" data-id="${b.id}">${ic(b.inRental ? 'left' : 'send')} ${b.inRental ? 'Signaler le retour' : 'Signaler le départ'}${due ? `<span class="duemark" title="Heure prévue passée">${ic('flag')}</span>` : ''}</button>`}
     </footer>
   </article>`;
 }

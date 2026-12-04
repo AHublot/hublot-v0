@@ -8,7 +8,7 @@ import { returnPlan } from '../actions.js';
 import { ic } from '../icons.js';
 import { remote } from '../remote.js';
 import { qrSvg, wifiQrText } from '../qr.js';
-import { pill, bar, cd, empty } from './common.js';
+import { pill, bar, cd, cdRel, empty } from './common.js';
 import { boatReport, waLink } from '../whatsapp.js';
 import { voiceSupported } from '../voice.js';
 
@@ -116,7 +116,7 @@ function header(s, b, ui, now) {
   <section class="statcard">
     <div><span class="eyebrow">${b.inRental ? 'Retour prévu' : 'Prochain départ'} · ${esc(baseLabel(b))}</span>
       ${b.inRental
-        ? `<b class="sbig">${b.returnDate ? esc(fmtWDT(b.returnDate)) : 'Non renseigné'}</b><span class="mut small">${b.returnDate ? 'dans ' : 'En location depuis '}${b.returnDate ? cd(b.returnDate, now) : esc(fmtDT(b.lastDeparture || b.departure || ''))}</span>`
+        ? `<b class="sbig">${b.returnDate ? esc(fmtWDT(b.returnDate)) : 'Non renseigné'}</b><span class="mut small">${b.returnDate ? '' : 'En location depuis '}${b.returnDate ? cdRel(b.returnDate, now) : esc(fmtDT(b.lastDeparture || b.departure || ''))}</span>`
         : `<b class="sbig">${dep ? esc(fmtWDT(b.departure)) : 'À renseigner'}</b><span class="mut small">${dep ? (dep > now ? 'Dans ' + cd(b.departure, now) : 'Départ dépassé') : 'Aucune date de départ'}</span>`}
     </div>
     <div><span class="eyebrow">Avancement</span><b class="sbig mono">${b.inRental ? '—' : st.pct + ' %'}</b>

@@ -493,5 +493,11 @@ export function inMartinique(b) {
   if (p && !MQ.test(p)) return false;
   return b.base === 'Martinique';
 }
+/** Départ ou retour à signaler : l'heure prévue est passée (bateaux de l'équipe, en Martinique). 'd', 'r' ou ''. */
+export function signalDue(b, now = new Date()) {
+  if (!inMartinique(b)) return '';
+  if (b.inRental) return b.returnDate && new Date(b.returnDate) <= now ? 'r' : '';
+  return !b.departureArchived && b.departure && new Date(b.departure) <= now ? 'd' : '';
+}
 /** Numéro de dossier affiché : les 4 derniers chiffres (« ACM-2026-5426 » → « 5426 »). */
 export const shortDossier = (d) => { const m = String(d || '').match(/(\d+)\D*$/); return m ? m[1].slice(-4) : String(d || ''); };

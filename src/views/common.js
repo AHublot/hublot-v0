@@ -1,4 +1,4 @@
-import { esc, fmtCountdown, parseLocal } from '../util.js';
+import { esc, fmtCountdown, fmtRelative, parseLocal } from '../util.js';
 import { ic } from '../icons.js';
 
 export const pill = (st) => `<span class="pill ${st.key}">${esc(st.label)}</span>`;
@@ -10,10 +10,16 @@ export const cd = (dateStr, now = new Date()) => {
   if (!t) return '';
   return `<span class="cd" data-cd="${esc(dateStr)}">${esc(fmtCountdown(t, now))}</span>`;
 };
+/** Même chose avec « dans … » ou « dépassé depuis … » (le texte change tout seul quand l'heure passe). */
+export const cdRel = (dateStr, now = new Date()) => {
+  const t = parseLocal(dateStr);
+  if (!t) return '';
+  return `<span class="cd" data-cd="${esc(dateStr)}" data-rel>${esc(fmtRelative(t, now))}</span>`;
+};
 export function tickCountdowns(root = document, now = new Date()) {
   root.querySelectorAll('[data-cd]').forEach((el) => {
     const t = parseLocal(el.dataset.cd);
-    if (t) el.textContent = fmtCountdown(t, now);
+    if (t) el.textContent = 'rel' in el.dataset ? fmtRelative(t, now) : fmtCountdown(t, now);
   });
 }
 

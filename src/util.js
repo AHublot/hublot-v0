@@ -68,6 +68,12 @@ export function countdownParts(target, now = new Date()) {
   const m = Math.floor(a / 6e4);
   return { neg: ms < 0, d, h, m, ms };
 }
+/** « dans 2 h 05 min » ou « dépassé depuis 1 h 49 min ». */
+export function fmtRelative(target, now = new Date()) {
+  const p = countdownParts(target, now);
+  const t = p.d > 0 ? `${p.d} j ${p.h} h` : p.h > 0 ? `${p.h} h ${pad(p.m)} min` : `${p.m} min`;
+  return p.neg ? `dépassé depuis ${t}` : `dans ${t}`;
+}
 export function fmtCountdown(target, now = new Date()) {
   const p = countdownParts(target, now);
   if (p.neg) return 'dépassé';

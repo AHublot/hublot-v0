@@ -243,14 +243,6 @@ function layerHTML(s, now) {
       <p id="lo-d"><b>${plural(b.blocked, 'modification', 'modifications')}</b> sur ${plural(b.boats, 'bateau', 'bateaux')} ne sont pas encore parties vers le serveur (pas de réseau ?). Si tu te déconnectes maintenant, elles seront perdues.</p>
       <div class="row gap wrap"><button class="btn pri" data-act="logoutKeep" autofocus>Rester connecté</button><button class="btn bad" data-act="logoutForce">Me déconnecter et perdre ces modifications</button></div></div></div>`;
   }
-  const dueNow = ui.depKey ? ui.depKey.split(',').map((k) => ({ kind: k[0], b: s.boats.find((x) => x.id === k.slice(2)) })).filter((x) => x.b) : [];
-  if (dueNow.length && !ui.logoutBlock) {
-    const onlyRet = dueNow.every((x) => x.kind === 'r'), onlyDep = dueNow.every((x) => x.kind === 'd');
-    h += `<div class="modalback"><div class="panel modalbox" role="alertdialog" aria-labelledby="dp-t"><h3 id="dp-t">${ic('flag')} ${onlyRet ? (dueNow.length > 1 ? 'Retours à signaler' : 'Retour à signaler') : onlyDep ? (dueNow.length > 1 ? 'Départs à signaler' : 'Départ à signaler') : 'Départs et retours à signaler'}</h3>
-      <p class="mut small">${onlyRet ? 'L’heure de retour prévue est passée. Le bateau est-il rentré ?' : 'L’heure prévue est passée. Signaler un départ archive la préparation et reporte les observations non terminées ; signaler un retour relance la préparation.'}</p>
-      <ul class="depask">${dueNow.map(({ kind, b }) => `<li><div><b>${esc(b.name)}</b><span class="mut small"> · ${kind === 'd' ? `départ prévu le ${esc(fmtDT(b.departure))}` : `retour prévu le ${esc(fmtDT(b.returnDate))}`}</span></div>
-        <div class="row gap wrap"><button class="btn pri sm" type="button" data-act="${kind === 'd' ? 'depYes' : 'retYes'}" data-id="${b.id}">${kind === 'd' ? 'Signaler le départ' : 'Signaler le retour'}</button><button class="btn sm" type="button" data-act="depNo" data-id="${b.id}">Pas encore</button></div></li>`).join('')}</ul></div></div>`;
-  }
   if (ui.palette) h += `<dialog class="palette" id="palette" aria-label="Rechercher"><div class="pin">${ic('search')}<input id="pq" placeholder="Bateau, observation, historique ou action" autocomplete="off" value="${esc(ui.palette.q)}" data-pal></div><ul id="plist">${paletteList(s)}</ul><footer class="mut small"><kbd>↑</kbd><kbd>↓</kbd> naviguer <kbd>Entrée</kbd> ouvrir <kbd>Échap</kbd> fermer</footer></dialog>`;
   return h;
 }
@@ -826,10 +818,9 @@ function tick() {
   tickCountdowns();
   const s = getState();
   if (ui.server && (!remote.user || remote.user.mustChange || remote.pending || !remote.lastSync || Date.now() - remote.lastSync > 20000)) return;
-  const now = Date.now();
-  const due = [...A.dueDepartures(s).map((i) => `d:${i}`), ...A.dueReturns(s).map((i) => `r:${i}`)].filter((k) => !(ui.depLater[k.slice(2)] > now));
-  const key = due.join(',');
-  if (key !== ui.depKey) { ui.depKey = key; render(); } // la fenêtre de question apparaît (ou disparaît)
+  // départs et retours à signaler : plus de fenêtre, un rappel discret sur la carte et dans le point du jour
+  const key = [...A.dueDepartures(s).map((i) => `d:${i}`), ...A.dueReturns(s).map((i) => `r:${i}`)].join(',');
+  if (key !== ui.depKey) { ui.depKey = key; if (!$('#view').contains(document.activeElement)) render(); }
 }
 
 // ---- démarrage ----------------------------------------------------------------------------------------------

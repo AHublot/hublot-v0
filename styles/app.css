@@ -704,6 +704,7 @@ body.tech .panel:has(> [data-form="addEvent"]), body.tech [data-form="addEvent"]
 .kchip.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .kchip.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .kchip.rent { background: var(--rent-soft); color: var(--rent); }
+.bcard footer .btn:has(.duemark) { position: relative; padding-right: 30px; } .bcard footer .btn .duemark { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: inline-flex; opacity: .9; } .bcard footer .btn .duemark .ic { width: 15px; height: 15px; }
 .kchip.calm { background: transparent; color: var(--mut); font-weight: 500; padding-left: 0; }
 .bwhen { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mut); }
 .bwhen b { color: var(--tx); font-weight: 600; } .bwhen em { font-style: normal; } .bwhen .ic { width: 13px; height: 13px; vertical-align: -2px; }
@@ -985,6 +986,7 @@ body.tech .editdate, body.tech .basesel { display: none !important; }
 /* Point du jour : petit « Collé » jaune (dégradé vers transparent) et ligne teintée orange chaud */
 .pj2-tight { display: inline-block; margin-left: 5px; padding: 0 6px 0 5px; border-radius: 99px; font: 700 8px/1.6 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: #FFD27A; background: linear-gradient(90deg, rgba(255,200,90,.42) 0%, rgba(255,200,90,0) 100%); vertical-align: 1px; }
 .pj2-row.tight { background: linear-gradient(90deg, rgba(255,140,90,.16) 0%, rgba(255,140,90,0) 70%), #12293C; }
+.pj2-due { display: inline-block; margin-left: 5px; padding: 0 7px; border-radius: 99px; font: 700 8px/1.6 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--acc); vertical-align: 1px; }
 .pj2-ok { display: inline-block; margin-left: 5px; padding: 0 6px 0 5px; border-radius: 99px; font: 700 8px/1.6 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; color: #7BE3A8; background: linear-gradient(90deg, rgba(60,200,120,.38) 0%, rgba(60,200,120,0) 100%); vertical-align: 1px; }
 /* Feuille retour : repérer ce qui reste à remplir */
 .rs-todo { color: #A15C00; background: linear-gradient(90deg, rgba(255,190,80,.45), rgba(255,190,80,0)); font-weight: 700; padding: 2px 10px 2px 8px; border-radius: 99px; }
