@@ -137,7 +137,17 @@ export function resaOps(boat, r) {
   set('resaDates', keep);
   // Séjour en cours : dossier, client, skipper, dates, options → en-tête de la feuille retour (pendant la location dans Hublot).
   if (boat.inRental && r.status === 'sea' && r.cur) {
-    set('stay', { dossier: r.cur.dossier, client: r.cur.client, skipper: r.cur.skipper && r.cur.skipper !== 'à attribuer' ? r.cur.skipper : '', dep: r.cur.dep, ret: r.cur.ret, options: fromMartinique(boat, r.cur) ? r.cur.options : [] });
+    const st = { dossier: r.cur.dossier, client: r.cur.client, skipper: r.cur.skipper && r.cur.skipper !== 'à attribuer' ? r.cur.skipper : '', dep: r.cur.dep, ret: r.cur.ret, options: fromMartinique(boat, r.cur) ? r.cur.options : [] };
+    set('stay', st);
+    // Feuille retour commencée avant que les réservations connaissent le séjour : on complète ce qui est vide
+    // (jamais ce qui a été saisi à la main ; rien si un n° de dossier a déjà été tapé).
+    const d = boat.returnDraft;
+    if (d?.id && !d.stay?.dossier && st.dossier) {
+      const was = d.stay || {}, v = { ...was };
+      for (const k of ['dossier', 'client', 'skipper', 'dep', 'ret']) if (!was[k] && st[k]) v[k] = st[k];
+      if (!(Array.isArray(was.options) && was.options.length) && st.options.length) v.options = st.options;
+      if (stable(v) !== stable(was)) ops.push({ op: 'draft', id: d.id, f: 'stay', v });
+    }
   }
   if (!unsignaled) ops.push(...optionTaskOps(boat, r));
   return ops;
