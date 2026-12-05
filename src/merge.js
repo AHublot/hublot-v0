@@ -119,7 +119,7 @@ export function applyOps(boat, ops, { by = '' } = {}) {
 }
 
 // ---- droits ----------------------------------------------------------------------------
-const TECH_TASK = new Set(['done', 'doneAt', 'blocked', 'title', 'engAt']);
+const TECH_TASK = new Set(['done', 'doneAt', 'blocked', 'title', 'engAt', 'later']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes', 'log']);
 
 /**

@@ -29,6 +29,14 @@ export function toggleBlock(s, id, tid) {
   t.blocked = !t.blocked;
   log(b, `${t.blocked ? 'Marquée importante' : 'Plus importante'} : ${t.title}`);
 }
+/** Reporter une observation au prochain retour (ou la remettre dans la préparation). Au départ, elle passe « à reprendre au retour ». */
+export function toggleLater(s, id, tid) {
+  const b = find(s, id), t = b.tasks.find((x) => x.id === tid);
+  if (!t || t.template || t.opt || b.inRental) return false;
+  if (t.later) delete t.later; else t.later = true;
+  log(b, `${t.later ? 'Reportée au prochain retour' : 'Remise dans la préparation'} : ${t.title}`);
+  return true;
+}
 /** « À refacturer » au propriétaire : une observation, jamais une tâche habituelle. */
 export function toggleBill(s, id, tid) {
   const b = find(s, id), t = b.tasks.find((x) => x.id === tid);
@@ -161,7 +169,7 @@ export function confirmDeparture(s, id, { auto = false, now = new Date() } = {})
   // Seules les observations non terminées passent au retour : les tâches habituelles repartent à zéro.
   // Les options client de la location qui part ne sont pas reportées : elles sont vérifiées au retour (feuille retour, « Options du séjour »).
   const leaving = startsNow ? n.dossier : '';
-  b.pendingOnReturn = clone(b.tasks.filter((t) => !t.done && !t.template && !(t.opt && leaving && t.dossier === leaving))).map((t) => ({ ...t, carried: true }));
+  b.pendingOnReturn = clone(b.tasks.filter((t) => !t.done && !t.template && !(t.opt && leaving && t.dossier === leaving))).map(({ later, ...t }) => ({ ...t, carried: true }));
   b.tasks = [];
   b.departureArchived = true;
   b.inRental = true;
@@ -197,7 +205,7 @@ export function newReturn(s, id, now = new Date()) {
   if (b.tasks.length) {
     b.history = [{ id: uid(), date: b.cycle || todayStr(now), tasks: clone(b.tasks), kind: 'return', at: nowIso() }, ...b.history];
   }
-  b.tasks = [...tplsOf(s, b).map((t) => mkTask(t, true)), ...plan.kept.map((t) => ({ ...clone(t), carried: true }))];
+  b.tasks = [...tplsOf(s, b).map((t) => mkTask(t, true)), ...plan.kept.map(({ later, ...t }) => ({ ...clone(t), carried: true }))];
   b.pendingOnReturn = [];
   b.inRental = false;
   b.departureArchived = false;

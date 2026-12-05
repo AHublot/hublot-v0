@@ -3,6 +3,7 @@ import {
   boatStats, boatStatus, maintStatus, maintCounts, manualBase, resaPlace, placeBase, STARLINK_TYPES, engItems, engCounter, engineModelOf, engConf, engRecord, baseLabel, tplsOf, pinnedEvents, latestHours,
   observationsOf, obsState, BASES, CATEGORIES, INTERVALS, TPL_CATS, TPL_OTHER, tplCatOf,
   pendingObs, crewOf, resaStay, isTight, resaMismatch, shortDossier, optsOf, optLabel,
+  isLater,
 } from '../model.js';
 import { returnPlan } from '../actions.js';
 import { ic } from '../icons.js';
@@ -30,6 +31,7 @@ function engineHoursRow(b) {
 }
 
 let editingTask = null; // observation en cours de modification (ui.editTask)
+let menuTask = null; // tâche dont le menu « ••• » est ouvert (ui.taskMenu)
 function taskRow(b, t, { edit = false, pending = false } = {}) {
   const meta = [];
   const canEdit = !t.template && !t.opt;
@@ -38,6 +40,8 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
   if (t.engDue) meta.push(`<b class="t-eng" title="Une fois cochée, l’entretien est noté au compteur actuel">${ic('engine')} Entretien moteur</b>`);
   if (t.bill) meta.push(`<b class="t-bill">${billText(t)}</b>`);
   if (t.bill && t.billed) meta.push(`<b class="t-ok">${ic('check')} Refacturé au client</b>`);
+  const later = !pending && t.later && !t.done && canEdit;
+  if (later) meta.push(`<b class="t-later">${ic('later')} Reportée au retour</b>`);
   if (t.carried && !t.opt) meta.push(`Reportée · depuis le ${esc(fmtD(t.origin))}`);
   else if (!t.template && !t.engDue && t.origin) meta.push(`Ajoutée le ${esc(fmtD(t.origin))}${t.addedBy ? ` · ${esc(t.addedBy)}` : ''}`);
   if (t.done && t.doneAt) meta.push(`Terminée le ${esc(fmtDT(t.doneAt))}${t.doneBy ? ` · ${esc(t.doneBy)}` : ''}`);
@@ -47,7 +51,10 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
   const bill = !pending && !t.template && !t.opt && !t.engDue
     ? `<button type="button" class="tbtn bill ${t.bill ? 'on' : ''}" data-act="bill" data-id="${b.id}" data-tid="${t.id}" data-fk="bill-${t.id}" aria-pressed="${!!t.bill}" title="À refacturer au propriétaire">${ic('euro')}<span>Refacturer</span></button>`
     : '';
-  return `<li class="task ${editing ? 'editing' : ''} ${t.done ? 'done' : ''} ${t.blocked && !t.done ? 'blocked' : ''} ${t.bill ? 'billed' : ''}">${chk}
+  const laterBtn = !pending && canEdit && !t.done && !t.engDue
+    ? `<button type="button" class="tbtn" data-act="later" data-id="${b.id}" data-tid="${t.id}" data-fk="later-${t.id}" aria-pressed="${!!t.later}" title="${t.later ? 'Remettre dans la préparation' : 'Ne compte plus dans la préparation ; à reprendre au prochain retour'}">${ic(t.later ? 'undo' : 'later')}<span>${t.later ? 'Remettre' : 'Reporter'}</span></button>`
+    : '';
+  return `<li class="task ${later ? 'later' : ''} ${editing ? 'editing' : ''} ${t.done ? 'done' : ''} ${t.blocked && !t.done ? 'blocked' : ''} ${t.bill ? 'billed' : ''}">${chk}
     <div class="tbody">${editing
       ? `<form class="tedit" data-form="tRename" data-id="${b.id}" data-tid="${t.id}"><input name="title" value="${esc(t.title)}" data-draft="te-${t.id}" aria-label="Modifier l’observation" autocomplete="off" autofocus><div class="row gap"><button type="submit" class="btn pri sm">Enregistrer</button><button type="button" class="btn sm" data-act="tEditNo">Annuler</button></div></form>`
       : `<div class="ttl">${esc(t.opt ? optLabel(t) : t.title)}${canEdit ? `<button type="button" class="ttl-ed" title="Modifier le texte" data-act="tEdit" data-id="${b.id}" data-tid="${t.id}" aria-label="Modifier : ${esc(t.title)}">${ic('edit')}</button>` : ''}</div>`}${meta.length || imp ? `<div class="tmeta">${imp}${meta.join('<span>·</span>')}</div>` : ''}
@@ -55,24 +62,28 @@ function taskRow(b, t, { edit = false, pending = false } = {}) {
       ${t.bill && !pending ? `<div class="billf"><label class="bh"><input inputmode="decimal" value="${esc(String(t.hours || '').replace('.', ','))}" placeholder="0" aria-label="Heures à refacturer : ${esc(t.title)}" data-chg="billf" data-f="hours" data-id="${b.id}" data-tid="${t.id}" id="hrs-${t.id}"><span>h</span></label>
         <input class="bm" value="${esc(t.material || '')}" placeholder="Matériel utilisé" aria-label="Matériel à refacturer : ${esc(t.title)}" data-chg="billf" data-f="material" data-id="${b.id}" data-tid="${t.id}" id="mat-${t.id}" autocomplete="off">
         ${billedBox(b, t)}</div>` : ''}</div>
-    ${bill}${pending ? '' : `<button type="button" class="tbtn ${t.blocked ? 'on' : ''}" data-act="blk" data-id="${b.id}" data-tid="${t.id}" data-fk="blk-${t.id}" aria-pressed="${!!t.blocked}" title="Importante : en rouge, en haut de la liste">${ic('alert')}<span>Important</span></button>`}
+    ${laterBtn}${bill}${pending ? '' : `<button type="button" class="tbtn ${t.blocked ? 'on' : ''}" data-act="blk" data-id="${b.id}" data-tid="${t.id}" data-fk="blk-${t.id}" aria-pressed="${!!t.blocked}" title="Importante : en rouge, en haut de la liste">${ic('alert')}<span>Important</span></button>`}
     <button type="button" class="ibtn" data-act="${pending ? 'delp' : 'del'}" data-id="${b.id}" data-tid="${t.id}" aria-label="Retirer : ${esc(t.title)}">${ic('x')}</button>
-    <button type="button" class="tmore" data-act="tMenu" data-tid="${t.id}" aria-haspopup="dialog" aria-label="Actions : ${esc(t.title)}">${ic('more')}</button></li>`;
+    <button type="button" class="tmore ${menuTask === t.id ? 'on' : ''}" data-act="tMenu" data-tid="${t.id}" aria-haspopup="menu" aria-expanded="${menuTask === t.id}" aria-label="Actions : ${esc(t.title)}">${ic('more')}</button>${menuTask === t.id ? `<div class="tpop-back" data-act="tMenuNo"></div><div class="tpop" role="menu">${menuItems(b, t, pending)}</div>` : ''}</li>`;
 }
 
-/** Téléphone : menu « … » d'une tâche (Modifier, Refacturer, Important, Retirer), en feuille depuis le bas. */
+/** Menu « ••• » d'une tâche (Modifier, Reporter, Refacturer, Important, Retirer) : feuille depuis le bas sur téléphone, petit menu sous le bouton sur PC. */
+function menuItems(b, t, pend) {
+  const canBill = !t.template && !t.opt && !t.engDue;
+  const it = (act, icn, label, cls = '', on = null) => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-tid="${t.id}"${on == null ? '' : ` aria-pressed="${on}"`}>${ic(icn)}<span>${label}</span></button>`;
+  return `${!t.template && !t.opt ? it('tEdit', 'edit', 'Modifier le texte') : ''}
+    ${!pend && !t.template && !t.opt && !t.done && !t.engDue ? it('later', t.later ? 'undo' : 'later', t.later ? 'Remettre dans la préparation' : 'Reporter au prochain retour') : ''}
+    ${canBill ? it('bill', 'euro', t.bill ? 'Ne plus refacturer' : 'Refacturer au propriétaire', t.bill ? 'on' : '', !!t.bill) : ''}
+    ${pend ? '' : it('blk', 'alert', t.blocked ? 'Retirer « important »' : 'Marquer importante', t.blocked ? 'on imp' : 'imp', !!t.blocked)}
+    ${it(pend ? 'delp' : 'del', 'x', t.template ? 'Retirer la tâche' : 'Supprimer l’observation', 'danger')}`;
+}
 function taskMenu(b, tid) {
   const pend = (b.pendingOnReturn || []).find((x) => x.id === tid);
   const t = pend || b.tasks.find((x) => x.id === tid);
   if (!t) return '';
-  const canBill = !t.template && !t.opt && !t.engDue;
-  const it = (act, icn, label, cls = '', on = null) => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-tid="${t.id}"${on == null ? '' : ` aria-pressed="${on}"`}>${ic(icn)}<span>${label}</span></button>`;
   return `<div class="tsheet-back" data-act="tMenuNo"></div><div class="tsheet" role="dialog" aria-modal="true" aria-label="Actions sur la tâche"><div class="grab"></div>
     <p class="tsh-t">${esc(t.opt ? optLabel(t) : t.title)}</p>
-    ${!t.template && !t.opt ? it('tEdit', 'edit', 'Modifier le texte') : ''}
-    ${canBill ? it('bill', 'euro', t.bill ? 'Ne plus refacturer' : 'Refacturer au propriétaire', t.bill ? 'on' : '', !!t.bill) : ''}
-    ${pend ? '' : it('blk', 'alert', t.blocked ? 'Retirer « important »' : 'Marquer importante', t.blocked ? 'on imp' : 'imp', !!t.blocked)}
-    ${it(pend ? 'delp' : 'del', 'x', t.template ? 'Retirer la tâche' : 'Supprimer l’observation', 'danger')}
+    ${menuItems(b, t, pend)}
     <button type="button" class="tsh-no" data-act="tMenuNo">Annuler</button></div>`;
 }
 
@@ -195,7 +206,7 @@ function tabPrep(s, b, ui, now) {
       <aside class="col">${add}</aside></div>`;
   }
   const rec = b.tasks.filter((t) => t.template);
-  const obs = b.tasks.filter((t) => !t.template && !t.opt).sort((a, c) => ((c.blocked && !c.done) - (a.blocked && !a.done)) || (a.done - c.done));
+  const obs = b.tasks.filter((t) => !t.template && !t.opt).sort((a, c) => (a.done - c.done) || (isLater(a) - isLater(c)) || ((c.blocked && !c.done) - (a.blocked && !a.done)));
   const tpls = tplsOf(s, b);
   const have = new Set(b.tasks.map((t) => t.template || t.title));
   const missing = tpls.filter((t) => !have.has(t)).length;
@@ -211,7 +222,7 @@ function tabPrep(s, b, ui, now) {
   </section>`;
   const obsPanel = `<section class="panel"><div class="phead"><h3>${ic('tool')} Observations ajoutées</h3><span class="count mono">${st.obsOpen} restante${st.obsOpen > 1 ? 's' : ''}</span></div>
     <p class="mut small">Les problèmes et interventions propres à ce bateau.</p>
-    ${obs.length ? `<ul class="tasks">${obs.map((t) => taskRow(b, t)).join('')}</ul>${st.obsOpen === 0 ? `<div class="okbar">${ic('check')} Toutes les observations sont traitées.</div>` : ''}`
+    ${obs.length ? `<ul class="tasks">${obs.map((t) => taskRow(b, t)).join('')}</ul>${st.obsOpen === 0 ? `<div class="okbar">${ic('check')} Toutes les observations sont traitées${st.later ? ` · ${plural(st.later, 'reportée', 'reportées')} au retour` : ''}.</div>` : ''}`
       : empty('wave', 'Aucune observation', 'Note ce que tu vois sur le bateau avec le champ à droite.')}
   </section>`;
   return `<div class="two prepgrid"><div class="col">${recPanel}${obsPanel}${optPanel(b, optsOf(b.tasks))}</div><aside class="col">${add}</aside></div>`;
@@ -375,6 +386,7 @@ function tabReglages(s, b, ui) {
 
 export function boatView(s, ui, id, now = new Date()) {
   editingTask = ui.editTask || null;
+  menuTask = ui.tab === 'prep' ? ui.taskMenu || null : null;
   const b = s.boats.find((x) => x.id === id);
   if (!b) return `<div class="page-head"><h1>Bateau introuvable</h1></div>${empty('boat', 'Ce bateau n’existe plus', '', `<button class="btn" data-act="nav" data-to="overview">Retour à la flotte</button>`)}`;
   if (!TABS.some((t) => t[0] === ui.tab)) ui.tab = 'prep';

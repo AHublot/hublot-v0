@@ -279,8 +279,10 @@ export function crewOf(b) {
   (b.inRental ? [] : b.tasks || []).forEach((t) => { if (t.done && t.doneBy) n[t.doneBy] = (n[t.doneBy] || 0) + 1; });
   return Object.keys(n).sort((x, y) => n[y] - n[x] || x.localeCompare(y, 'fr'));
 }
+/** Observation reportée au prochain retour (avant le départ) : visible, mais hors de l'avancement. */
+export const isLater = (t) => !!t.later && !t.done && !t.template && !t.opt;
 export function boatStats(b) {
-  const t = b.tasks;
+  const t = b.tasks.filter((x) => !isLater(x));
   const rec = t.filter((x) => x.template);
   const obs = t.filter((x) => !x.template && !x.opt);
   const opt = t.filter((x) => x.opt);
@@ -290,6 +292,7 @@ export function boatStats(b) {
     blocked: t.filter((x) => x.blocked && !x.done).length,
     recTotal: rec.length, recOpen: rec.filter((x) => !x.done).length,
     obsTotal: obs.length, obsOpen: obs.filter((x) => !x.done).length,
+    later: b.tasks.filter(isLater).length,
     optTotal: opt.length, optOpen: opt.filter((x) => !x.done).length,
   };
 }
@@ -329,7 +332,7 @@ export function observationsOf(b) {
     if (!t || t.template || !t.title) return;
     map.set(obsKey(t), {
       id: t.id, title: t.title, origin: t.origin || '', done: !!t.done, doneAt: t.doneAt || '',
-      blocked: !!t.blocked, bill: !!t.bill, hours: t.hours || '', material: t.material || '', billed: !!t.billed, billedAt: t.billedAt || '', dossier: t.dossier || '', where, archivedAt: at,
+      blocked: !!t.blocked, later: isLater(t), bill: !!t.bill, hours: t.hours || '', material: t.material || '', billed: !!t.billed, billedAt: t.billedAt || '', dossier: t.dossier || '', where, archivedAt: at,
     });
   };
   [...arr(b.history)].reverse().forEach((h) => arr(h.tasks).forEach((t) => put(t, 'archive', h.at || h.date || '')));
@@ -342,6 +345,7 @@ export function obsState(o) {
   if (o.done) return { key: 'done', label: 'Réglée' };
   if (o.where === 'archive') return { key: 'lost', label: 'Non réglée' };
   if (o.where === 'pending') return { key: 'open', label: 'Au retour' };
+  if (o.later) return { key: 'open', label: 'Au retour' };
   return { key: 'open', label: 'À traiter' };
 }
 

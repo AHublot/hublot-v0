@@ -563,3 +563,25 @@ test('base choisie à la main sur la carte : passe avant une place des réservat
   b.resa = { status: 'quay', base: 'Marina Bas-du-Fort', placeSince: '2026-12-06T01:00:00.000Z' };
   assert.equal(inMartinique(b), false);
 });
+
+test('reporter une observation au prochain retour : hors avancement, passe au retour au départ, permis au technicien', () => {
+  const s = demoState();
+  const b = s.boats.find((x) => !x.inRental), id = b.id;
+  b.tasks = [{ id: 'r1', title: 'Vidange', done: true, blocked: false, template: 'Vidange' }, { id: 'o1', title: 'Pompe de douche', done: false, blocked: false }];
+  assert.equal(boatStatus(b).key, 'prep');
+  const before = JSON.parse(JSON.stringify(b));
+  assert.equal(A.toggleLater(s, id, 'o1'), true);
+  assert.deepEqual(deniedOps('tech', diffBoat(before, b), before), []);
+  const st = boatStats(b);
+  assert.equal(st.open, 0); assert.equal(st.later, 1); assert.equal(st.pct, 100);
+  assert.equal(boatStatus(b).key, 'ready');
+  assert.equal(A.toggleLater(s, id, 'r1'), false); // pas les tâches habituelles
+  // remettre, puis reporter à nouveau
+  A.toggleLater(s, id, 'o1'); assert.equal(boatStats(b).open, 1); assert.equal(b.tasks[1].later, undefined);
+  A.toggleLater(s, id, 'o1');
+  A.confirmDeparture(s, id);
+  assert.deepEqual(b.pendingOnReturn.map((t) => [t.title, t.later, t.carried]), [['Pompe de douche', undefined, true]]);
+  A.newReturn(s, id);
+  const back = b.tasks.find((t) => t.title === 'Pompe de douche');
+  assert.ok(back && !back.later && !back.done);
+});

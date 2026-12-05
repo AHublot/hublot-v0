@@ -16,13 +16,15 @@ export function boatReport(b, now = new Date()) {
   L.push(`Préparation : ${st.done}/${st.total} (${st.pct} %)`);
   const crew = crewOf(b);
   if (crew.length) L.push(`Équipe : ${crew.join(', ')}`);
-  const open = b.tasks.filter((t) => !t.done);
+  const later = b.tasks.filter((t) => t.later && !t.done && !t.template && !t.opt);
+  const open = b.tasks.filter((t) => !t.done && !later.includes(t));
   const blocked = open.filter((t) => t.blocked);
   const obs = open.filter((t) => !t.template && !t.blocked);
   const rec = open.filter((t) => t.template && !t.blocked);
   if (blocked.length) L.push('', `⚠️ Important (${blocked.length}) :`, ...blocked.map((t) => `• ${t.title}`));
   if (obs.length) L.push('', `🔧 Observations (${obs.length}) :`, ...obs.map((t) => `• ${t.title}`));
   if (rec.length) L.push('', `⬜ Habituel (${rec.length}) :`, ...rec.map((t) => `• ${t.title}`));
+  if (later.length) L.push('', `↪️ Reporté au retour (${later.length}) :`, ...later.map((t) => `• ${t.title}`));
   if (!open.length) L.push('', '✅ Tout est fait.');
   const pins = pinnedEvents(b);
   if (pins.length) L.push('', '📌 À retenir :', ...pins.map((e) => `• ${e.title}`));
