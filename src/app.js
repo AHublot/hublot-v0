@@ -250,6 +250,11 @@ function layerHTML(s, now) {
 /** Champ de saisie de la feuille retour en cours d'utilisation (clavier ouvert sur téléphone). */
 let pointerDown = false; // doigt posé : ne pas remplacer l'élément qu'on est en train de toucher
 const typingSheet = () => { const ae = document.activeElement; return !!(ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox')) && ae.closest('#view .rwrap')); };
+/** Remplace le contenu d'une zone seulement s'il a changé. */
+function setHTML(el, html) {
+  if (!el || (el.__html === html && el.childNodes.length)) return;
+  el.innerHTML = html; el.__html = html;
+}
 function render() {
   // Pendant la saisie d'une note dans la feuille retour, on ne redessine pas la page (synchro, autre action) :
   // sinon le champ est remplacé, le clavier se ferme et le texte en cours est perdu. On redessine à la sortie du champ.
@@ -269,7 +274,7 @@ function render() {
   document.body.classList.toggle('tech', isTech());
   if (gate) {
     const html = first ? firstPwdHTML() : loginHTML();
-    if (!$('#view .login')) { $('#side').innerHTML = ''; $('#top').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#layer').innerHTML = ''; $('#view').innerHTML = html; (first ? $('#fp-c') : $('#lg-' + (ui.loginEmail ? 'p' : 'e')))?.focus(); }
+    if (!$('#view .login')) { setHTML($('#side'), ''); setHTML($('#top'), ''); setHTML($('#tabbar'), ''); $('#layer').innerHTML = ''; $('#view').innerHTML = html; (first ? $('#fp-c') : $('#lg-' + (ui.loginEmail ? 'p' : 'e')))?.focus(); }
     else { const f = $('#view .login'); f.outerHTML = html; }
     return;
   }
@@ -281,9 +286,10 @@ function render() {
   const prevBars = routeKey === ui.barRoute ? [...document.querySelectorAll('#view .bar i')].map((i) => i.style.width) : [];
   ui.barRoute = routeKey;
 
-  $('#side').innerHTML = sideHTML(s);
-  $('#top').innerHTML = topHTML(s);
-  $('#tabbar').innerHTML = tabbarHTML();
+  // Menu, barre du haut, barre d'onglets : redessinés seulement s'ils changent (sinon le logo clignote à chaque clic).
+  setHTML($('#side'), sideHTML(s));
+  setHTML($('#top'), topHTML(s));
+  setHTML($('#tabbar'), tabbarHTML());
   const r = ui.route;
   $('#view').innerHTML = r.name === 'boat' ? boatView(s, ui, r.id, now) : r.name === 'team' ? teamView(s, ui)
     : r.name === 'checklist' ? checklistView(s, ui) : r.name === 'accounts' ? accountsView(s, ui) : r.name === 'retour' ? retourView(s, ui, r.id, r.sheet, remote.user?.name || '') : r.name === 'journal' ? journalView(s, ui, now) : r.name === 'engines' ? enginesView(s, ui, now) : r.name === 'backup' ? backupView(s, ui) : overviewView(s, ui, now);
