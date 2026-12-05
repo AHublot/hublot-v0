@@ -3,6 +3,9 @@ import { normalizeBoat, DEFAULT_TEMPLATES, storedSheet, normEngines } from './mo
 import { diffBoat, applyOps, same, withoutStamps } from './merge.js';
 
 const KEY = 'capdepart:sync';
+// À augmenter quand un bateau gagne un nouveau champ (ex. 3 = « condition », petits travaux) : un appareil
+// qui avait reçu les bateaux avec une version précédente de l'appli (sans ce champ) les reprend tous du serveur.
+const SCHEMA = 3;
 export const remote = { mode: 'local', user: null, status: 'idle', version: 0, lastSync: null, error: '', pending: false, notice: '' };
 // boats : pour chaque bateau, la dernière version connue du serveur (sert à calculer ce qui a changé ici)
 let synced = { boats: {}, meta: '' };
@@ -28,7 +31,7 @@ const LS = {
   set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* */ } },
   del() { try { localStorage.removeItem(KEY); } catch { /* */ } },
 };
-const save = () => LS.set({ v: 2, version: remote.version, boats: synced.boats, meta: synced.meta, user: remote.user });
+const save = () => LS.set({ v: 2, schema: SCHEMA, version: remote.version, boats: synced.boats, meta: synced.meta, user: remote.user });
 
 async function api(path, { method = 'GET', body } = {}) {
   const r = await fetch('api/' + path, {
@@ -45,7 +48,7 @@ async function api(path, { method = 'GET', body } = {}) {
 function adopt(user, cache) {
   remote.user = user;
   if (cache && cache.user && cache.user.id === user.id) {
-    if (cache.v === 2) { remote.version = cache.version || 0; synced = { boats: cache.boats || {}, meta: cache.meta || '' }; }
+    if (cache.v === 2) { remote.version = cache.schema === SCHEMA ? cache.version || 0 : 0; synced = { boats: cache.boats || {}, meta: cache.meta || '' }; }
     else { remote.version = 0; synced = { boats: {}, meta: '' }; } // ancien format : on repart de la version du serveur
   } else { // autre compte sur cet appareil : on repart de la base
     clearLocal();
@@ -67,7 +70,7 @@ export async function detect() {
     adopt((await r.json()).user, cache);
   } catch { // pas de réseau : si on était connecté ici, on continue hors ligne
     if (cache?.user && cache.v === 2) {
-      remote.mode = 'server'; remote.user = cache.user; remote.version = cache.version || 0;
+      remote.mode = 'server'; remote.user = cache.user; remote.version = cache.schema === SCHEMA ? cache.version || 0 : 0;
       synced = { boats: cache.boats || {}, meta: cache.meta || '' }; remote.status = 'offline';
     } else remote.mode = 'local';
   }
