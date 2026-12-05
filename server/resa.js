@@ -100,8 +100,19 @@ export const slugsFor = (name) => [...new Set([slug(name), slug(name).replace(/-
  * Opérations à appliquer à un bateau. Les dates sont un pré-remplissage : on ne remplace une date que si elle est vide
  * ou si elle vaut encore la dernière valeur posée par les réservations (sinon quelqu'un l'a modifiée à la main).
  */
+/**
+ * Parti sans être signalé : les réservations disent la location commencée (au départ de la Martinique),
+ * mais Hublot n'a pas encore enregistré le départ. En attendant le signalement, on ne touche ni à la date
+ * de départ (le rappel « À signaler » reste) ni aux options (celles de la location suivante n'ont rien à faire
+ * dans la préparation en cours ; celles de la location qui part restent telles quelles).
+ */
+export function leftUnsignaled(boat, r, now = new Date()) {
+  const c = r?.cur;
+  return !boat.inRental && r?.status === 'sea' && !!c?.dossier && !!c.ret && new Date(c.ret) > now && (!c.dep || new Date(c.dep) <= new Date(now.getTime() + 36 * 3600e3)) && fromMartinique(boat, c);
+}
 export function resaOps(boat, r) {
   const ops = [];
+  const unsignaled = leftUnsignaled(boat, r);
   const last = boat.resaDates || {};
   const set = (k, v) => { if (stable(boat[k]) !== stable(v)) ops.push({ op: 'set', k, v }); };
   const keep = { ...last };
@@ -115,7 +126,7 @@ export function resaOps(boat, r) {
   if (Array.isArray(r.moves) && r.moves.length) r = { ...r, ...homeDates(boat, r) };
   const dep = 'homeDep' in r ? r.homeDep : r.nextDep;
   const ret = 'homeRet' in r ? r.homeRet : r.status === 'sea' ? r.nextRet : '';
-  fill('departure', dep);
+  if (!unsignaled) fill('departure', dep);
   if (boat.inRental) fill('returnDate', ret);
   // parti hors de son port sans retour prévu (loué depuis l'autre île) : l'ancienne date des réservations n'a plus de sens
   if (boat.inRental && 'homeRet' in r && !r.homeRet && last.returnDate && boat.returnDate === last.returnDate) { set('returnDate', ''); keep.returnDate = ''; }
@@ -128,7 +139,7 @@ export function resaOps(boat, r) {
   if (boat.inRental && r.status === 'sea' && r.cur) {
     set('stay', { dossier: r.cur.dossier, client: r.cur.client, skipper: r.cur.skipper && r.cur.skipper !== 'à attribuer' ? r.cur.skipper : '', dep: r.cur.dep, ret: r.cur.ret, options: fromMartinique(boat, r.cur) ? r.cur.options : [] });
   }
-  ops.push(...optionTaskOps(boat, r));
+  if (!unsignaled) ops.push(...optionTaskOps(boat, r));
   return ops;
 }
 

@@ -158,8 +158,11 @@ export function setReturnDate(s, id, value) {
 export function confirmDeparture(s, id, { auto = false, now = new Date() } = {}) {
   const b = find(s, id);
   // La location qui commence est dans les réservations : retour prévu et séjour tout de suite (sans attendre la synchro).
-  const n = b.resa?.next;
-  const startsNow = n?.dossier && n.dep && Math.abs(new Date(n.dep) - now) < 36 * 3600e3;
+  // Départ signalé en retard : les réservations ont déjà basculé (séjour en cours = la location qui part, « prochain » = la suivante).
+  const c = b.resa?.status === 'sea' && b.resa.cur?.dossier && b.resa.cur.ret && new Date(b.resa.cur.ret) > now
+    && (!b.resa.cur.dep || new Date(b.resa.cur.dep) <= new Date(now.getTime() + 36 * 3600e3)) ? b.resa.cur : null;
+  const n = c || b.resa?.next;
+  const startsNow = !!c || (n?.dossier && n.dep && Math.abs(new Date(n.dep) - now) < 36 * 3600e3);
   const entry = {
     id: uid(), date: b.cycle || todayStr(), tasks: clone(b.tasks), kind: 'departure',
     at: nowIso(), automatic: !!auto, departure: b.departure || '',

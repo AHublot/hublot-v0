@@ -296,3 +296,31 @@ test('réservations : date du dernier changement de place (pour la base choisie 
   const r2 = resaOf(b, { status: 'sea', retBase: 'Le Marin', at: 'y' });
   assert.ok(r2.placeSince > '2026-11-20T10:00:00.000Z');
 });
+
+test('départ signalé en retard : les options de la location suivante n’entrent pas dans la préparation en cours', async () => {
+  const { compactResa, resaOps, leftUnsignaled } = await import('../server/resa.js');
+  const A = await import('../src/actions.js');
+  const { emptyState, newBoat } = await import('../src/model.js');
+  const s = emptyState(), b = newBoat({ name: 'Coiba', base: 'Martinique' }, s.templates); s.boats.push(b);
+  const iso = (h) => new Date(Date.now() + h * 3600e3).toISOString();
+  const stayA = { dossier: 'A', depart: { date: iso(-2), base: 'Le Marin' }, retour: { date: iso(7 * 24), base: 'Le Marin' }, chef_de_bord: { nom: 'Durand' }, options: [{ nom: 'Stand Up Paddle', quantite: 1 }, { nom: 'Starlink', quantite: 1 }] };
+  const stayB = { dossier: 'B', depart: { date: iso(14 * 24), base: 'Le Marin' }, retour: { date: iso(21 * 24), base: 'Le Marin' }, chef_de_bord: { nom: 'Martin' }, options: [{ nom: 'Kayak', quantite: 1 }] };
+  const apply = (d) => { for (const o of resaOps(b, compactResa(d))) { if (o.op === 'set') b[o.k] = o.v; else if (o.op === 'add') b[o.a].push(o.item); else if (o.op === 'del') b[o.a] = b[o.a].filter((t) => `i${t.id}` !== o.key); } };
+  // à quai : préparation de A avec ses options
+  apply({ statut: 'a_quai', prochain_depart: { date: stayA.depart.date, base: 'Le Marin' }, prochain_sejour: stayA });
+  const depA = b.departure;
+  assert.deepEqual(b.tasks.filter((t) => t.opt).map((t) => t.dossier), ['A', 'A']);
+  // parti, mais pas encore signalé dans Hublot ; les réservations ont basculé sur B
+  const atSea = { statut: 'en_mer', prochain_depart: { date: stayB.depart.date, base: 'Le Marin' }, prochain_retour: { date: stayA.retour.date, base: 'Le Marin' }, sejour_en_cours: stayA, prochain_sejour: stayB };
+  assert.equal(leftUnsignaled(b, compactResa(atSea)), true);
+  apply(atSea);
+  assert.equal(b.departure, depA); // le rappel « À signaler » reste
+  assert.deepEqual(b.tasks.filter((t) => t.opt).map((t) => t.dossier), ['A', 'A']); // pas de Kayak de B, Starlink de A gardé
+  // signalé en retard : la location qui part est A (séjour, retour prévu), les options de A ne passent pas au retour
+  A.confirmDeparture(s, b.id);
+  assert.equal(b.stay.dossier, 'A'); assert.equal(b.stay.client, 'Durand'); assert.ok(b.returnDate);
+  assert.equal(b.pendingOnReturn.some((t) => t.opt), false);
+  // actualisation suivante : les options de B vont « à reprendre au retour »
+  apply(atSea);
+  assert.deepEqual(b.pendingOnReturn.filter((t) => t.opt).map((t) => `${t.dossier}:${t.title}`), ['B:Option client : Kayak']);
+});
