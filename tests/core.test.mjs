@@ -108,6 +108,8 @@ test('rapport mensuel : mois de constat, à refacturer, classeur Excel valide', 
   A.toggleBill(s, b.id, t.id);
   A.setBillField(s, b.id, t.id, 'hours', '2,5');
   A.setBilled(s, b.id, t.id, true);
+  // une option client n'est pas une observation : absente du rapport
+  b.tasks.push({ id: 'opt1', title: 'Option client : Paddle', done: false, blocked: false, origin: new Date().toISOString().slice(0, 10), opt: 'paddle', dossier: 'D1' });
   const month = new Date().toISOString().slice(0, 7);
   assert.ok(monthsAvailable(s).includes(month));
   const d = monthData(s, month);
@@ -123,7 +125,9 @@ test('rapport mensuel : mois de constat, à refacturer, classeur Excel valide', 
   const txt = Buffer.from(r.bytes).toString('utf8');
   assert.match(txt, /<sheet name="Synthèse"/);
   assert.match(txt, /<sheet name="Autre  bateau 2"/);
-  assert.match(txt, /À REFACTURER/);
+  assert.match(txt, /À refacturer/);
+  assert.match(txt, /Sans location/);
+  assert.doesNotMatch(txt, /Option client/);
   assert.equal(dateSerial('2026-10-30'), 46325);
   const used = new Set(); sheetName('A', used); assert.equal(sheetName('a', used), 'a (2)');
 });
