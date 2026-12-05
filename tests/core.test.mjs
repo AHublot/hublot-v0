@@ -622,6 +622,10 @@ test('état du bateau : observation déplacée, hors préparation, gardée au d�
   assert.equal(c.done, true); assert.ok(c.doneAt);
   A.conditionToPrep(s, id, b.condition[0].id);
   assert.ok(b.tasks.some((x) => x.title === 'Éclat gel coat jupe tribord' && !x.done));
+  const r = b.condition.find((x) => !x.done);
+  assert.equal(A.renameCondition(s, id, r.id, '  Trace   boiserie du carré (porte) '), true);
+  assert.equal(r.title, 'Trace boiserie du carré (porte)');
+  assert.equal(A.renameCondition(s, id, r.id, ''), false);
   A.conditionDelete(s, id, b.condition.find((x) => !x.done).id);
   assert.deepEqual(deniedOps('tech', diffBoat(before2, b), before2), []);
   assert.deepEqual(b.condition.map((x) => [x.title, x.done]), [['Plancher abîmé', true]]);

@@ -34,10 +34,10 @@ const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour', 'etat']); //
 const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'later', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
-  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'cMenu', 'cMenuNo', 'toCond', 'condDone', 'condPrep', 'condDel', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
+  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'cMenu', 'cMenuNo', 'cEdit', 'cEditNo', 'toCond', 'condDone', 'condPrep', 'condDel', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
 const TECH_CHG = new Set(['hours', 'baseFilter', 'rNote', 'rBill', 'rNum', 'rText', 'engF', 'sl']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes']);
-const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename', 'condAdd']);
+const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename', 'condAdd', 'cRename']);
 
 // ---- thème --------------------------------------------------------------------------
 let theme = LS.get('capdepart:theme') || 'system';
@@ -68,7 +68,7 @@ function hashFor(r) {
   if (r.name === 'retour') return `#/retour/${encodeURIComponent(r.id)}${r.sheet ? `/${encodeURIComponent(r.sheet)}` : ''}`;
   return r.name === 'boat' ? `#/boat/${encodeURIComponent(r.id)}/${ui.tab}` : r.name === 'overview' ? '#/' : `#/${r.name}`;
 }
-const PAGE_RESET = { taskMenu: null, condMenu: null, rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
+const PAGE_RESET = { taskMenu: null, condMenu: null, editCond: null, rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
 function go(name, id = null, tab = null) {
   if (isTech() && !TECH_PAGES.has(name)) { name = 'overview'; id = null; }
   ui.route = { name, id, ...(name === 'retour' ? { sheet: tab || null } : {}) };
@@ -469,6 +469,8 @@ document.addEventListener('click', (e) => {
     case 'tMenu': ui.taskMenu = d.tid; render(); break;
     case 'cMenu': ui.condMenu = d.cid; render(); break;
     case 'cMenuNo': ui.condMenu = null; render(); break;
+    case 'cEdit': ui.editCond = d.cid; render(); setTimeout(() => { const i = document.querySelector(`[data-draft="ce-${d.cid}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); break;
+    case 'cEditNo': delete ui.drafts[`ce-${ui.editCond}`]; ui.editCond = null; render(); break;
     case 'toCond': M('Mis dans l’état du bateau', (st) => A.toCondition(st, id, d.tid, remote.user?.name || '')); break;
     case 'condDone': M('', (st) => A.conditionDone(st, id, d.cid, remote.user?.name || '')); break;
     case 'condPrep': M('Remis dans la préparation', (st) => A.conditionToPrep(st, id, d.cid)); break;
@@ -634,6 +636,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.palette ? closePalette() : openPalette(); return; }
   if (e.key === 'Escape' && (ui.taskMenu || ui.condMenu)) { ui.taskMenu = null; ui.condMenu = null; render(); return; }
+  if (e.key === 'Escape' && ui.editCond && e.target.closest?.('.tedit')) { delete ui.drafts[`ce-${ui.editCond}`]; ui.editCond = null; render(); return; }
   if (e.key === 'Escape' && ui.editTask && e.target.closest?.('.tedit')) { delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); return; }
   if (e.target.id === 'pq' && ui.palette) {
     const n = ui.palette.items.length;
@@ -739,6 +742,13 @@ document.addEventListener('submit', (e) => {
       ui.add = false;
       const nid = M(`${g('name')} ajouté`, (st) => A.addBoat(st, { name: g('name'), model: g('model'), base: g('base') }));
       if (nid) go('boat', nid, 'prep');
+      break;
+    }
+    case 'cRename': {
+      const cid = form.dataset.cid, t = g('title');
+      delete ui.drafts[`ce-${cid}`]; ui.editCond = null;
+      if (!t) { render(); return; }
+      M('Point modifié', (st) => A.renameCondition(st, id, cid, t));
       break;
     }
     case 'condAdd': {

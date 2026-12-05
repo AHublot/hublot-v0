@@ -76,6 +76,14 @@ export function conditionToPrep(s, id, cid) {
   (b.inRental ? b.pendingOnReturn : b.tasks).push(mkTask(c.title, false, { origin: c.origin || todayStr(), ...keep, ...(b.inRental ? { carried: true } : {}) }));
   log(b, `État du bateau → préparation : ${c.title}`);
 }
+export function renameCondition(s, id, cid, title) {
+  const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
+  const v = String(title || '').replace(/\s+/g, ' ').trim();
+  if (!c || !v || c.title === v) return false;
+  log(b, `État du bateau, modifié : ${c.title} → ${v}`);
+  c.title = v;
+  return true;
+}
 export function conditionDelete(s, id, cid) {
   const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
   if (!c) return;

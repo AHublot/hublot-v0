@@ -310,7 +310,7 @@ function obsLine(o, b) {
 // ---- État du bateau : points sans échéance, traités quand on a le temps -------------------------------------
 function condItems(b, c) {
   const it = (act, icn, label, cls = '') => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-cid="${c.id}">${ic(icn)}<span>${label}</span></button>`;
-  return `${c.done ? '' : it('condPrep', 'list', 'À faire maintenant (dans la préparation)')}${it('condDel', 'x', 'Supprimer', 'danger')}`;
+  return `${it('cEdit', 'edit', 'Modifier le texte')}${c.done ? '' : it('condPrep', 'list', 'À faire maintenant (dans la préparation)')}${it('condDel', 'x', 'Supprimer', 'danger')}`;
 }
 export function condSheet(b, cid) {
   const c = (b.condition || []).find((x) => x.id === cid);
@@ -319,11 +319,13 @@ export function condSheet(b, cid) {
     <p class="tsh-t">${esc(c.title)}</p>${condItems(b, c)}<button type="button" class="tsh-no" data-act="cMenuNo">Annuler</button></div>`;
 }
 /** Une ligne de l'état du bateau (fiche du bateau et page « État des bateaux »). */
-export function condRow(b, c, open = null) {
+export function condRow(b, c, open = null, editing = null) {
   const meta = [`Noté le ${esc(fmtD(c.origin || c.at))}${c.notedBy || c.by ? ` · ${esc(c.notedBy || c.by)}` : ''}`];
   if (c.done && c.doneAt) meta.push(`Réglé le ${esc(fmtD(c.doneAt))}${c.doneBy ? ` · ${esc(c.doneBy)}` : ''}`);
-  return `<li class="task ${c.done ? 'done' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" aria-label="Réglé : ${esc(c.title)}" data-act="condDone" data-id="${b.id}" data-cid="${c.id}" data-fk="cd-${c.id}">${ic('check')}</button>
-    <div class="tbody"><div class="ttl">${esc(c.title)}</div><div class="tmeta">${meta.join('<span>·</span>')}</div></div>
+  return `<li class="task ${editing === c.id ? 'editing' : ''} ${c.done ? 'done' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" aria-label="Réglé : ${esc(c.title)}" data-act="condDone" data-id="${b.id}" data-cid="${c.id}" data-fk="cd-${c.id}">${ic('check')}</button>
+    <div class="tbody">${editing === c.id
+      ? `<form class="tedit" data-form="cRename" data-id="${b.id}" data-cid="${c.id}"><input name="title" value="${esc(c.title)}" data-draft="ce-${c.id}" aria-label="Modifier le point" autocomplete="off" autofocus><div class="row gap"><button type="submit" class="btn pri sm">Enregistrer</button><button type="button" class="btn sm" data-act="cEditNo">Annuler</button></div></form>`
+      : `<div class="ttl">${esc(c.title)}<button type="button" class="ttl-ed" title="Modifier le texte" data-act="cEdit" data-id="${b.id}" data-cid="${c.id}" aria-label="Modifier : ${esc(c.title)}">${ic('edit')}</button></div>`}<div class="tmeta">${meta.join('<span>·</span>')}</div></div>
     <button type="button" class="tmore ${open === c.id ? 'on' : ''}" data-act="cMenu" data-id="${b.id}" data-cid="${c.id}" aria-haspopup="menu" aria-expanded="${open === c.id}" aria-label="Actions : ${esc(c.title)}">${ic('more')}</button>${open === c.id ? `<div class="tpop-back" data-act="cMenuNo"></div><div class="tpop" role="menu">${condItems(b, c)}</div>` : ''}</li>`;
 }
 function tabEtat(b, ui) {
@@ -334,8 +336,8 @@ function tabEtat(b, ui) {
   const draft = ui.drafts[`cond-${b.id}`] || '';
   return `<div class="two"><div class="col"><section class="panel"><div class="phead"><h3>${ic('state')} État du bateau</h3><span class="count mono">${plural(open.length, 'point', 'points')}</span></div>
       <p class="mut small">Ce qui ne presse pas : usure, petits dégâts, finitions. Ces points ne comptent pas dans la préparation et ne reviennent pas à chaque retour. On s’en occupe quand on a le temps.</p>
-      ${open.length ? `<ul class="tasks">${open.map((c) => condRow(b, c, m)).join('')}</ul>` : empty('check', 'Rien à signaler', 'Note ici l’usure et les petits dégâts, ou envoie une observation depuis son menu « ••• ».')}
-      ${done.length ? `<details class="conddone"><summary>${plural(done.length, 'point réglé', 'points réglés')}</summary><ul class="tasks">${done.map((c) => condRow(b, c, m)).join('')}</ul></details>` : ''}
+      ${open.length ? `<ul class="tasks">${open.map((c) => condRow(b, c, m, ui.editCond)).join('')}</ul>` : empty('check', 'Rien à signaler', 'Note ici l’usure et les petits dégâts, ou envoie une observation depuis son menu « ••• ».')}
+      ${done.length ? `<details class="conddone"><summary>${plural(done.length, 'point réglé', 'points réglés')}</summary><ul class="tasks">${done.map((c) => condRow(b, c, m, ui.editCond)).join('')}</ul></details>` : ''}
     </section></div>
     <aside class="col"><section class="panel addobs"><div class="ico">${ic('plus')}</div><h3>Noter dans l’état du bateau</h3>
       <p class="mut small">Une ligne par point.</p>

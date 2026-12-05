@@ -11,7 +11,7 @@ export function etatView(s, ui) {
   const m = ui.condMenu || null;
   return `<div class="page-head"><div><h1>Petits travaux</h1><p class="mut">${n ? `${plural(n, 'point', 'points')} sur ${plural(rows.length, 'bateau', 'bateaux')}, à faire quand on a le temps.` : 'Aucun point noté.'}</p></div></div>
     ${rows.length ? `<div class="etatgrid">${rows.map(({ b, items }) => `<section class="panel"><div class="phead"><h3><button type="button" class="linklike" data-act="open" data-id="${b.id}" data-tab="etat">${esc(b.name)}</button></h3><span class="count mono">${items.length}</span></div>
-      <p class="mut small">${esc(baseLabel(b))}</p><ul class="tasks">${items.map((c) => condRow(b, c, m)).join('')}</ul></section>`).join('')}</div>`
+      <p class="mut small">${esc(baseLabel(b))}</p><ul class="tasks">${items.map((c) => condRow(b, c, m, ui.editCond)).join('')}</ul></section>`).join('')}</div>`
     : `<section class="panel">${empty('check', 'Rien à signaler', 'Les points notés dans l’onglet « État » de chaque bateau apparaissent ici.')}</section>`}
     ${m ? menuSheet(s, m) : ''}`;
 }
