@@ -44,10 +44,21 @@ export function journalEvents(cur, next) {
       if (!!o.blocked !== !!t.blocked) push(t.blocked ? 'blocked' : 'unblocked', t.title);
       if (o.title !== t.title && !t.template) push('renamed', t.title, `Avant : ${o.title}`);
     }
-    for (const [id, o] of a) if (!b.has(id) && !o.template) push('removed', o.title);
+    for (const [id, o] of a) {
+      if (b.has(id) || o.template) continue;
+      // mise de côté dans les petits travaux (état du bateau) : pas une suppression
+      if (condNew.has(o.title)) { push('added', o.title, 'Petits travaux'); condNew.delete(o.title); } else push('removed', o.title);
+    }
   };
+  const ca = byId(cur.condition);
+  const condNew = new Set((next.condition || []).filter((c) => c && !ca.has(String(c.id))).map((c) => c.title));
   tasks('tasks');
   tasks('pendingOnReturn');
+  for (const [id, c] of byId(next.condition)) {
+    const o = ca.get(id);
+    if (!o) { if (condNew.has(c.title)) push('added', c.title, 'Petits travaux'); continue; }
+    if (!!o.done !== !!c.done) push(c.done ? 'done' : 'undone', c.title);
+  }
 
   const ma = byId(cur.maintenance);
   for (const [id, m] of byId(next.maintenance)) {

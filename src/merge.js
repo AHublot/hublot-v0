@@ -4,7 +4,7 @@
 // Module pur : aucune dépendance, aucun accès au navigateur ni au disque.
 
 /** Listes d'éléments suivis un par un. La valeur dit où s'ajoute un nouvel élément. */
-export const LISTS = { tasks: 'end', pendingOnReturn: 'end', maintenance: 'end', importantEvents: 'end', fiches: 'end', history: 'start', returnSheets: 'start' };
+export const LISTS = { tasks: 'end', pendingOnReturn: 'end', condition: 'end', maintenance: 'end', importantEvents: 'end', fiches: 'end', history: 'start', returnSheets: 'start' };
 const LOG_MAX = 200;
 /** Champs posés par le serveur : un poste ne peut pas les imposer. */
 export const STAMPS = ['doneBy', 'addedBy', 'by'];
@@ -161,6 +161,8 @@ function techMay(o, boat) {
     }
     return false;
   }
+  // état du bateau : tout le monde y note, règle ou ressort des points
+  if (o.a === 'condition') return true;
   // entretien moteur noté pour la première fois sur ce bateau (« Faite aujourd'hui »)
   if (o.a === 'maintenance' && o.op === 'add') return !!o.item?.eng && o.item.id === `eng-${o.item.eng}`;
   if (o.a === 'maintenance' && o.op === 'upd') {

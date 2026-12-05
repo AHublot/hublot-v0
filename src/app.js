@@ -14,6 +14,7 @@ import { voiceSupported, toggleVoice, stopVoice } from './voice.js';
 import { demoState } from './demo.js';
 import { journalView, journalDays } from './views/journal.js';
 import { enginesView } from './views/engines.js';
+import { etatView } from './views/etat.js';
 import { qrPngFile, wifiQrText } from './qr.js';
 import { retourView, cobsHint } from './views/retour.js';
 import { remote, detect, login, logout, startSync, onRemote, changePassword, importRemote, listAccounts, createAccount, resetAccount, updateAccount, getJournal, refreshResa, syncNow, getMail, saveMail, testMail } from './remote.js';
@@ -29,14 +30,14 @@ const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 
 // ---- rôles : le technicien a un espace réduit (le serveur applique les mêmes limites) -------
 const isTech = () => remote.mode === 'server' && remote.user?.role === 'tech';
-const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour']); // « backup » = Mon compte pour un technicien
+const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour', 'etat']); // « backup » = Mon compte pour un technicien
 const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'later', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
-  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
+  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'cMenu', 'cMenuNo', 'toCond', 'condDone', 'condPrep', 'condDel', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
 const TECH_CHG = new Set(['hours', 'baseFilter', 'rNote', 'rBill', 'rNum', 'rText', 'engF', 'sl']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes']);
-const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename']);
+const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename', 'condAdd']);
 
 // ---- thème --------------------------------------------------------------------------
 let theme = LS.get('capdepart:theme') || 'system';
@@ -47,7 +48,7 @@ function applyTheme() {
 const isDark = () => theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 
 // ---- routes ---------------------------------------------------------------------------
-const TAB_KEYS = ['prep', 'maint', 'archives', 'reglages'];
+const TAB_KEYS = ['prep', 'maint', 'etat', 'archives', 'starlink', 'reglages'];
 function parseHash() {
   let h = '';
   try { h = location.hash || ''; } catch { /* ignore */ }
@@ -58,6 +59,7 @@ function parseHash() {
   if (/^#\/accounts/.test(h)) return { name: 'accounts' };
   if (/^#\/journal/.test(h)) return { name: 'journal' };
   if (/^#\/engines/.test(h)) return { name: 'engines' };
+  if (/^#\/etat/.test(h)) return { name: 'etat' };
   const rm = h.match(/^#\/retour\/([^/]+)(?:\/([^/]+))?/);
   if (rm) return { name: 'retour', id: decodeURIComponent(rm[1]), sheet: rm[2] ? decodeURIComponent(rm[2]) : null };
   return { name: 'overview' };
@@ -66,7 +68,7 @@ function hashFor(r) {
   if (r.name === 'retour') return `#/retour/${encodeURIComponent(r.id)}${r.sheet ? `/${encodeURIComponent(r.sheet)}` : ''}`;
   return r.name === 'boat' ? `#/boat/${encodeURIComponent(r.id)}/${ui.tab}` : r.name === 'overview' ? '#/' : `#/${r.name}`;
 }
-const PAGE_RESET = { taskMenu: null, rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
+const PAGE_RESET = { taskMenu: null, condMenu: null, rRecap: null, rCancel: null, rOpen: null, fsheet: false, clEdit: null, acctEdit: null, techs: false, banner: false, editRec: false, obsF: 'all', confirm: null, add: false, teamEdit: null, imp: null, impErr: null };
 function go(name, id = null, tab = null) {
   if (isTech() && !TECH_PAGES.has(name)) { name = 'overview'; id = null; }
   ui.route = { name, id, ...(name === 'retour' ? { sheet: tab || null } : {}) };
@@ -133,7 +135,7 @@ function sideHTML(s) {
   const nav = (to, icn, label, n) => `<button type="button" class="nav ${ui.route.name === to || (to === 'overview' && ui.route.name === 'boat') ? 'on' : ''}" data-act="nav" data-to="${to}" ${ui.route.name === to ? 'aria-current="page"' : ''}>${ic(icn)}<span>${label}</span>${n != null ? `<em class="mono">${n}</em>` : ''}</button>`;
   return `<button type="button" class="brand brandlink" data-act="nav" data-to="overview" title="Vue d’ensemble"><span class="mark"><img src="icons/logo.svg" alt="" width="96" height="96" decoding="async"></span><span class="bt"><b>Hublot</b><small>ACM Caraïbes</small></span></button>
     <span class="k side-k">${remote.user?.role === 'tech' ? 'Espace technicien' : 'Espace manager'}</span>
-    <nav aria-label="Navigation">${nav('overview', 'grid', 'Vue d’ensemble', s.boats.length)}${isTech() ? '' : `${nav('checklist', 'list', 'Liste de préparation', s.templates.length)}${nav('engines', 'engine', 'Moteurs')}${ui.server ? nav('journal', 'history', 'Journal') : ''}${ui.server ? nav('accounts', 'users', 'Comptes', ui.accounts?.list ? ui.accounts.list.filter((u) => !u.disabled).length : null) : ''}`}</nav>
+    <nav aria-label="Navigation">${nav('overview', 'grid', 'Vue d’ensemble', s.boats.length)}${nav('etat', 'state', 'Petits travaux')}${isTech() ? '' : `${nav('checklist', 'list', 'Liste de préparation', s.templates.length)}${nav('engines', 'engine', 'Moteurs')}${ui.server ? nav('journal', 'history', 'Journal') : ''}${ui.server ? nav('accounts', 'users', 'Comptes', ui.accounts?.list ? ui.accounts.list.filter((u) => !u.disabled).length : null) : ''}`}</nav>
     <div class="grow"></div>
     <div class="sidecard"><span>${ic('wave')}</span><b>Le prochain départ commence ici.</b><small>Une vue claire, un bateau prêt après l’autre.</small></div>
     <button type="button" class="nav small ${ui.route.name === 'backup' ? 'on' : ''}" data-act="nav" data-to="backup">${ic(isTech() ? 'users' : 'download')}<span>${isTech() ? 'Mon compte' : 'Sauvegardes et restauration'}</span></button>
@@ -180,7 +182,7 @@ function firstPwdHTML() {
 function topHTML(s) {
   const r = ui.route;
   const b = r.name === 'boat' ? s.boats.find((x) => x.id === r.id) : null;
-  const names = { overview: 'Vue d’ensemble', team: 'Mon équipe', checklist: 'Liste de préparation', engines: 'Moteurs', accounts: 'Comptes', journal: 'Journal', backup: isTech() ? 'Mon compte' : 'Sauvegardes et restauration' };
+  const names = { overview: 'Vue d’ensemble', team: 'Mon équipe', checklist: 'Liste de préparation', engines: 'Moteurs', accounts: 'Comptes', journal: 'Journal', etat: 'Petits travaux', backup: isTech() ? 'Mon compte' : 'Sauvegardes et restauration' };
   const t = store.savedAt;
   return `<div class="trail"><span>${esc(s.baseName)}</span>${ic('chevR')}<b>${esc(b ? b.name : names[r.name] || '')}</b></div>
     <div class="topr">
@@ -192,8 +194,8 @@ function topHTML(s) {
 }
 function tabbarHTML() {
   const t = (to, icn, label) => `<button type="button" class="${ui.route.name === to || (to === 'overview' && ui.route.name === 'boat') ? 'on' : ''}" data-act="nav" data-to="${to}">${ic(icn)}<span>${label}</span></button>`;
-  if (isTech()) return `${t('overview', 'grid', 'Flotte')}${t('backup', 'users', 'Compte')}`;
-  return `${t('overview', 'grid', 'Flotte')}${t('checklist', 'list', 'Liste')}${t('engines', 'engine', 'Moteurs')}${ui.server ? `${t('journal', 'history', 'Journal')}${t('accounts', 'users', 'Comptes')}` : ''}${t('backup', 'download', 'Données')}`;
+  if (isTech()) return `${t('overview', 'grid', 'Flotte')}${t('etat', 'state', 'Travaux')}${t('backup', 'users', 'Compte')}`;
+  return `${t('overview', 'grid', 'Flotte')}${t('etat', 'state', 'Travaux')}${t('checklist', 'list', 'Liste')}${t('engines', 'engine', 'Moteurs')}${ui.server ? `${t('journal', 'history', 'Journal')}${t('accounts', 'users', 'Comptes')}` : ''}${t('backup', 'download', 'Données')}`;
 }
 function paletteItems(s, q) {
   const items = [
@@ -292,7 +294,7 @@ function render() {
   setHTML($('#tabbar'), tabbarHTML());
   const r = ui.route;
   $('#view').innerHTML = r.name === 'boat' ? boatView(s, ui, r.id, now) : r.name === 'team' ? teamView(s, ui)
-    : r.name === 'checklist' ? checklistView(s, ui) : r.name === 'accounts' ? accountsView(s, ui) : r.name === 'retour' ? retourView(s, ui, r.id, r.sheet, remote.user?.name || '') : r.name === 'journal' ? journalView(s, ui, now) : r.name === 'engines' ? enginesView(s, ui, now) : r.name === 'backup' ? backupView(s, ui) : overviewView(s, ui, now);
+    : r.name === 'etat' ? etatView(s, ui) : r.name === 'checklist' ? checklistView(s, ui) : r.name === 'accounts' ? accountsView(s, ui) : r.name === 'retour' ? retourView(s, ui, r.id, r.sheet, remote.user?.name || '') : r.name === 'journal' ? journalView(s, ui, now) : r.name === 'engines' ? enginesView(s, ui, now) : r.name === 'backup' ? backupView(s, ui) : overviewView(s, ui, now);
   document.querySelectorAll('#view [data-draft]').forEach((el) => { if (ui.drafts[el.dataset.draft] != null) el.value = ui.drafts[el.dataset.draft]; });
   document.querySelectorAll('#view textarea[data-parse]').forEach(updateParse);
   tickCountdowns();
@@ -414,7 +416,7 @@ document.addEventListener('click', (e) => {
   }
   const a = el.dataset.act, d = el.dataset, s = getState();
   if (isTech() && !TECH_ACTS.has(a)) return;
-  if (d.menu) ui.taskMenu = null; // une action du menu « … » d'une tâche referme le menu
+  if (d.menu) { ui.taskMenu = null; ui.condMenu = null; } // une action du menu « … » d'une tâche referme le menu
   const id = d.id || (ui.route.name === 'boat' ? ui.route.id : null);
   const boat = s.boats.find((b) => b.id === id);
   const nm = boat ? boat.name : '';
@@ -465,6 +467,12 @@ document.addEventListener('click', (e) => {
     case 'later': { const t = boat?.tasks.find((x) => x.id === d.tid); M(t?.later ? 'Remise dans la préparation' : 'Reportée au prochain retour', (st) => A.toggleLater(st, id, d.tid)); break; }
     case 'tEdit': ui.editTask = d.tid; render(); setTimeout(() => { const i = document.querySelector(`[data-draft="te-${d.tid}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); break;
     case 'tMenu': ui.taskMenu = d.tid; render(); break;
+    case 'cMenu': ui.condMenu = d.cid; render(); break;
+    case 'cMenuNo': ui.condMenu = null; render(); break;
+    case 'toCond': M('Mis dans l’état du bateau', (st) => A.toCondition(st, id, d.tid, remote.user?.name || '')); break;
+    case 'condDone': M('', (st) => A.conditionDone(st, id, d.cid, remote.user?.name || '')); break;
+    case 'condPrep': M('Remis dans la préparation', (st) => A.conditionToPrep(st, id, d.cid)); break;
+    case 'condDel': M('Point retiré', (st) => A.conditionDelete(st, id, d.cid)); break;
     case 'tMenuNo': ui.taskMenu = null; render(); break;
     case 'tEditNo': delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); break;
     case 'bill': M('', (st) => A.toggleBill(st, id, d.tid)); setTimeout(() => document.getElementById(`hrs-${d.tid}`)?.focus(), 0); break;
@@ -625,7 +633,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.palette ? closePalette() : openPalette(); return; }
-  if (e.key === 'Escape' && ui.taskMenu) { ui.taskMenu = null; render(); return; }
+  if (e.key === 'Escape' && (ui.taskMenu || ui.condMenu)) { ui.taskMenu = null; ui.condMenu = null; render(); return; }
   if (e.key === 'Escape' && ui.editTask && e.target.closest?.('.tedit')) { delete ui.drafts[`te-${ui.editTask}`]; ui.editTask = null; render(); return; }
   if (e.target.id === 'pq' && ui.palette) {
     const n = ui.palette.items.length;
@@ -731,6 +739,13 @@ document.addEventListener('submit', (e) => {
       ui.add = false;
       const nid = M(`${g('name')} ajouté`, (st) => A.addBoat(st, { name: g('name'), model: g('model'), base: g('base') }));
       if (nid) go('boat', nid, 'prep');
+      break;
+    }
+    case 'condAdd': {
+      const t = String(fd.get('cond') || '');
+      if (!parseObservations(t).length) return;
+      delete ui.drafts[`cond-${id}`];
+      M(`Ajouté à l’état du bateau · ${name}`, (st) => A.addCondition(st, id, t, remote.user?.name || ''));
       break;
     }
     case 'obs': {

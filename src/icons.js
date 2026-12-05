@@ -45,6 +45,7 @@ const P = {
   up: '<path d="M6 15l6-6 6 6"/>',
   wave: '<path d="M3 9c2.2 0 2.2-2 4.5-2S9.8 9 12 9s2.2-2 4.5-2S18.8 9 21 9M3 15c2.2 0 2.2-2 4.5-2s2.3 2 4.5 2 2.2-2 4.5-2 2.3 2 4.5 2"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 10.5 3.75 3.75 0 0117.5 18z"/>',
+  state: '<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/><path d="M9 9h6"/>',
   more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
 };
 export const ic = (n, cls = '') =>

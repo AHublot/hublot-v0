@@ -37,6 +37,51 @@ export function toggleLater(s, id, tid) {
   log(b, `${t.later ? 'Reportée au prochain retour' : 'Remise dans la préparation'} : ${t.title}`);
   return true;
 }
+// ---- état du bateau : points sans échéance (éclat de gel coat, trace sur une boiserie…), traités quand on a le temps ----
+const condItem = (title, user, extra = {}) => ({ id: uid(), title, at: nowIso(), origin: todayStr(), by: user || '', done: false, ...extra });
+/** Une observation de la préparation part dans l'état du bateau : elle ne compte plus et ne revient pas à chaque départ ou retour. */
+export function toCondition(s, id, tid, user = '') {
+  const b = find(s, id);
+  for (const k of ['tasks', 'pendingOnReturn']) {
+    const t = (b[k] || []).find((x) => x.id === tid);
+    if (!t || t.template || t.opt || t.engDue || t.done) continue;
+    b[k] = b[k].filter((x) => x.id !== tid);
+    const keep = Object.fromEntries(['dossier', 'bill', 'hours', 'material', 'billed', 'billedAt', 'blocked'].filter((f) => t[f]).map((f) => [f, t[f]]));
+    b.condition = [...(b.condition || []), condItem(t.title, user, { origin: t.origin || todayStr(), ...(t.addedBy ? { notedBy: t.addedBy } : {}), ...keep })];
+    log(b, `Mise dans l’état du bateau : ${t.title}`);
+    return true;
+  }
+  return false;
+}
+export function addCondition(s, id, text, user = '') {
+  const b = find(s, id);
+  const list = parseObservations(text);
+  list.forEach((o) => { b.condition = [...(b.condition || []), condItem(o.title, user)]; });
+  if (list.length) log(b, `État du bateau : ${list.map((o) => o.title).join(' ; ')}`);
+  return list.length;
+}
+export function conditionDone(s, id, cid, user = '') {
+  const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
+  if (!c) return;
+  c.done = !c.done;
+  if (c.done) { c.doneAt = nowIso(); c.doneBy = user || ''; } else { delete c.doneAt; delete c.doneBy; }
+  log(b, `${c.done ? 'État du bateau, réglé' : 'État du bateau, plus réglé'} : ${c.title}`);
+}
+/** « À faire maintenant » : le point revient dans la préparation (ou « à reprendre au retour » si le bateau est en location). */
+export function conditionToPrep(s, id, cid) {
+  const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
+  if (!c) return;
+  b.condition = b.condition.filter((x) => x.id !== cid);
+  const keep = Object.fromEntries(['dossier', 'bill', 'hours', 'material', 'billed', 'billedAt', 'blocked'].filter((f) => c[f]).map((f) => [f, c[f]]));
+  (b.inRental ? b.pendingOnReturn : b.tasks).push(mkTask(c.title, false, { origin: c.origin || todayStr(), ...keep, ...(b.inRental ? { carried: true } : {}) }));
+  log(b, `État du bateau → préparation : ${c.title}`);
+}
+export function conditionDelete(s, id, cid) {
+  const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
+  if (!c) return;
+  b.condition = b.condition.filter((x) => x.id !== cid);
+  log(b, `État du bateau, retiré : ${c.title}`);
+}
 /** « À refacturer » au propriétaire : une observation, jamais une tâche habituelle. */
 export function toggleBill(s, id, tid) {
   const b = find(s, id), t = b.tasks.find((x) => x.id === tid);

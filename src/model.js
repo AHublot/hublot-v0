@@ -224,6 +224,7 @@ export function normalizeBoat(raw, i = 0) {
     hours: r.hours && typeof r.hours === 'object' ? r.hours : null,
     returnDraft: r.returnDraft && typeof r.returnDraft === 'object' ? r.returnDraft : null,
     returnSheets: arr(r.returnSheets),
+    condition: arr(r.condition),
     stay: r.stay && typeof r.stay === 'object' ? r.stay : null,
     resa: r.resa && typeof r.resa === 'object' ? r.resa : null,
     resaDates: r.resaDates && typeof r.resaDates === 'object' ? r.resaDates : null,
@@ -234,6 +235,7 @@ export function normalizeBoat(raw, i = 0) {
   const fixTask = (t) => ({ ...t, id: t.id || uid(), title: String(t.title || ''), done: !!t.done, blocked: !!t.blocked });
   b.tasks = b.tasks.map(fixTask);
   b.pendingOnReturn = b.pendingOnReturn.map(fixTask);
+  b.condition = b.condition.map((c) => ({ ...c, id: c.id || uid(), title: String(c.title || ''), done: !!c.done }));
   b.maintenance = b.maintenance.map((m) => {
     const g = guessInterval(m.title);
     return {
@@ -338,6 +340,7 @@ export function observationsOf(b) {
   [...arr(b.history)].reverse().forEach((h) => arr(h.tasks).forEach((t) => put(t, 'archive', h.at || h.date || '')));
   arr(b.pendingOnReturn).forEach((t) => put(t, 'pending'));
   arr(b.tasks).forEach((t) => put(t, 'current'));
+  arr(b.condition).forEach((t) => put(t, 'current')); // « petits travaux » : des observations comme les autres dans les rapports
   return [...map.values()].sort((x, y) => obsDate(y).localeCompare(obsDate(x)));
 }
 /** Libellé de statut d'une observation. */

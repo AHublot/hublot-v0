@@ -696,6 +696,10 @@ body.tech .panel:has(> [data-form="addEvent"]), body.tech [data-form="addEvent"]
   /* téléphone : en modification, le champ prend toute la largeur */
   .task.editing .tbtn, .task.editing .ibtn { display: none; }
 }
+.conddone { margin-top: 4px; } .conddone summary { cursor: pointer; font-size: 13px; color: var(--mut); font-weight: 600; padding: 6px 0; }
+.etatgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 520px) { .etatgrid { grid-template-columns: minmax(0, 1fr); } }
+.linklike { font: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .tedit { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 4px; } .tedit input { width: 100%; font-weight: 600; }
 .kchip.calm { background: transparent; color: var(--mut); font-weight: 500; padding-left: 0; }
 .bwhen { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mut); }

@@ -589,3 +589,40 @@ test('reporter une observation au prochain retour : hors avancement, passe au re
   const back = b.tasks.find((t) => t.title === 'Pompe de douche');
   assert.ok(back && !back.later && !back.done);
 });
+
+test('état du bateau : observation déplacée, hors préparation, gardée au départ et au retour, technicien autorisé', async () => {
+  const s = fresh();
+  const b = s.boats[0], id = b.id;
+  A.addObservations(s, id, [{ title: 'Éclat gel coat jupe tribord' }, { title: 'Pompe de cale' }]);
+  const t = b.tasks.find((x) => x.title.startsWith('Éclat'));
+  const before = JSON.parse(JSON.stringify(b));
+  assert.equal(A.toCondition(s, id, t.id, 'Léa'), true);
+  assert.deepEqual(deniedOps('tech', diffBoat(before, b), before), []);
+  const { journalEvents } = await import('../src/journal-events.js');
+  assert.deepEqual(journalEvents(before, b).map((e) => [e.kind, e.what, e.note]), [['added', 'Éclat gel coat jupe tribord', 'Petits travaux']]);
+  // dans le rapport mensuel : une observation comme les autres
+  const month = new Date().toISOString().slice(0, 7);
+  assert.ok(monthData(s, month, id)[0].items.some((o) => o.title === 'Éclat gel coat jupe tribord' && !o.done));
+  assert.equal(b.tasks.some((x) => x.id === t.id), false);
+  assert.equal(b.condition.length, 1); assert.equal(b.condition[0].title, 'Éclat gel coat jupe tribord');
+  assert.equal(A.toCondition(s, id, b.tasks.find((x) => x.template).id), false); // pas les tâches habituelles
+  assert.equal(A.addCondition(s, id, 'Trace boiserie carré\nPlancher abîmé', 'Yann'), 2);
+  const st = boatStats(b);
+  assert.equal(b.tasks.filter((x) => !x.template).length, 1); // seule « Pompe de cale » compte
+  assert.ok(st.total >= 1);
+  A.confirmDeparture(s, id);
+  assert.equal(b.condition.length, 3); // ne bouge pas au départ
+  assert.equal(b.pendingOnReturn.some((x) => /gel coat|boiserie|Plancher/.test(x.title)), false);
+  A.newReturn(s, id);
+  assert.equal(b.condition.length, 3);
+  assert.equal(b.tasks.some((x) => /gel coat|boiserie|Plancher/.test(x.title)), false);
+  const c = b.condition.find((x) => x.title === 'Plancher abîmé');
+  const before2 = JSON.parse(JSON.stringify(b));
+  A.conditionDone(s, id, c.id, 'Yann');
+  assert.equal(c.done, true); assert.ok(c.doneAt);
+  A.conditionToPrep(s, id, b.condition[0].id);
+  assert.ok(b.tasks.some((x) => x.title === 'Éclat gel coat jupe tribord' && !x.done));
+  A.conditionDelete(s, id, b.condition.find((x) => !x.done).id);
+  assert.deepEqual(deniedOps('tech', diffBoat(before2, b), before2), []);
+  assert.deepEqual(b.condition.map((x) => [x.title, x.done]), [['Plancher abîmé', true]]);
+});

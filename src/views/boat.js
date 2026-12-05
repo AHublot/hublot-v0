@@ -20,7 +20,7 @@ const billText = (t) => ['À refacturer', t.hours ? hrs(t.hours) : '', t.materia
 
 export const TABS = [
   ['prep', 'Préparation', 'list'], ['maint', 'Entretiens', 'tool'],
-  ['archives', 'Archives & suivi', 'history'], ['starlink', 'Starlink', 'sat'], ['reglages', 'Réglages', 'sliders'],
+  ['etat', 'État', 'state'], ['archives', 'Archives & suivi', 'history'], ['starlink', 'Starlink', 'sat'], ['reglages', 'Réglages', 'sliders'],
 ];
 
 const isEngineCheck = (t) => /entretien (du |des )?moteurs?/i.test(String(t.template || ''));
@@ -73,6 +73,7 @@ function menuItems(b, t, pend) {
   const it = (act, icn, label, cls = '', on = null) => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-tid="${t.id}"${on == null ? '' : ` aria-pressed="${on}"`}>${ic(icn)}<span>${label}</span></button>`;
   return `${!t.template && !t.opt ? it('tEdit', 'edit', 'Modifier le texte') : ''}
     ${!pend && !t.template && !t.opt && !t.done && !t.engDue ? it('later', t.later ? 'undo' : 'later', t.later ? 'Remettre dans la préparation' : 'Reporter au prochain retour') : ''}
+    ${!t.template && !t.opt && !t.done && !t.engDue ? it('toCond', 'state', 'Mettre dans l’état du bateau') : ''}
     ${canBill ? it('bill', 'euro', t.bill ? 'Ne plus refacturer' : 'Refacturer au propriétaire', t.bill ? 'on' : '', !!t.bill) : ''}
     ${pend ? '' : it('blk', 'alert', t.blocked ? 'Retirer « important »' : 'Marquer importante', t.blocked ? 'on imp' : 'imp', !!t.blocked)}
     ${it(pend ? 'delp' : 'del', 'x', t.template ? 'Retirer la tâche' : 'Supprimer l’observation', 'danger')}`;
@@ -306,6 +307,42 @@ function obsLine(o, b) {
   if (o.blocked && !o.done) meta.push(`<b class="t-bad imp" title="Importante" aria-label="Importante">${ic('alert')}</b>`);
   return `<li class="${o.bill ? 'billed' : ''}">${ostate(o)}<div><div class="ttl">${esc(o.title)}${o.bill ? ` <span class="billtag">${ic('euro')} ${billText(o)}</span>` : ''}</div>${meta.length ? `<div class="tmeta">${meta.join(' · ')}</div>` : ''}${o.bill ? `<div class="billf">${billedBox(b, o)}</div>` : ''}</div></li>`;
 }
+// ---- État du bateau : points sans échéance, traités quand on a le temps -------------------------------------
+function condItems(b, c) {
+  const it = (act, icn, label, cls = '') => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-cid="${c.id}">${ic(icn)}<span>${label}</span></button>`;
+  return `${c.done ? '' : it('condPrep', 'list', 'À faire maintenant (dans la préparation)')}${it('condDel', 'x', 'Supprimer', 'danger')}`;
+}
+export function condSheet(b, cid) {
+  const c = (b.condition || []).find((x) => x.id === cid);
+  if (!c) return '';
+  return `<div class="tsheet-back" data-act="cMenuNo"></div><div class="tsheet" role="dialog" aria-modal="true" aria-label="Actions sur le point"><div class="grab"></div>
+    <p class="tsh-t">${esc(c.title)}</p>${condItems(b, c)}<button type="button" class="tsh-no" data-act="cMenuNo">Annuler</button></div>`;
+}
+/** Une ligne de l'état du bateau (fiche du bateau et page « État des bateaux »). */
+export function condRow(b, c, open = null) {
+  const meta = [`Noté le ${esc(fmtD(c.origin || c.at))}${c.notedBy || c.by ? ` · ${esc(c.notedBy || c.by)}` : ''}`];
+  if (c.done && c.doneAt) meta.push(`Réglé le ${esc(fmtD(c.doneAt))}${c.doneBy ? ` · ${esc(c.doneBy)}` : ''}`);
+  return `<li class="task ${c.done ? 'done' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" aria-label="Réglé : ${esc(c.title)}" data-act="condDone" data-id="${b.id}" data-cid="${c.id}" data-fk="cd-${c.id}">${ic('check')}</button>
+    <div class="tbody"><div class="ttl">${esc(c.title)}</div><div class="tmeta">${meta.join('<span>·</span>')}</div></div>
+    <button type="button" class="tmore ${open === c.id ? 'on' : ''}" data-act="cMenu" data-id="${b.id}" data-cid="${c.id}" aria-haspopup="menu" aria-expanded="${open === c.id}" aria-label="Actions : ${esc(c.title)}">${ic('more')}</button>${open === c.id ? `<div class="tpop-back" data-act="cMenuNo"></div><div class="tpop" role="menu">${condItems(b, c)}</div>` : ''}</li>`;
+}
+function tabEtat(b, ui) {
+  const list = b.condition || [];
+  const open = list.filter((c) => !c.done).sort((x, y) => String(x.origin || x.at).localeCompare(String(y.origin || y.at)));
+  const done = list.filter((c) => c.done).sort((x, y) => String(y.doneAt || '').localeCompare(String(x.doneAt || '')));
+  const m = ui.condMenu || null;
+  const draft = ui.drafts[`cond-${b.id}`] || '';
+  return `<div class="two"><div class="col"><section class="panel"><div class="phead"><h3>${ic('state')} État du bateau</h3><span class="count mono">${plural(open.length, 'point', 'points')}</span></div>
+      <p class="mut small">Ce qui ne presse pas : usure, petits dégâts, finitions. Ces points ne comptent pas dans la préparation et ne reviennent pas à chaque retour. On s’en occupe quand on a le temps.</p>
+      ${open.length ? `<ul class="tasks">${open.map((c) => condRow(b, c, m)).join('')}</ul>` : empty('check', 'Rien à signaler', 'Note ici l’usure et les petits dégâts, ou envoie une observation depuis son menu « ••• ».')}
+      ${done.length ? `<details class="conddone"><summary>${plural(done.length, 'point réglé', 'points réglés')}</summary><ul class="tasks">${done.map((c) => condRow(b, c, m)).join('')}</ul></details>` : ''}
+    </section></div>
+    <aside class="col"><section class="panel addobs"><div class="ico">${ic('plus')}</div><h3>Noter dans l’état du bateau</h3>
+      <p class="mut small">Une ligne par point.</p>
+      <form data-form="condAdd" data-id="${b.id}"><textarea name="cond" rows="4" placeholder="Exemple :&#10;Éclat de gel coat jupe tribord&#10;Trace sur la boiserie du carré" data-draft="cond-${b.id}" aria-label="État du bateau">${esc(draft)}</textarea>
+      <button class="btn pri wide" type="submit">Ajouter ${ic('right')}</button></form></section></aside></div>`;
+}
+
 function tabArchives(s, b, ui) {
   const all = observationsOf(b);
   const f = ui.obsF || 'all';
@@ -391,8 +428,8 @@ export function boatView(s, ui, id, now = new Date()) {
   if (!b) return `<div class="page-head"><h1>Bateau introuvable</h1></div>${empty('boat', 'Ce bateau n’existe plus', '', `<button class="btn" data-act="nav" data-to="overview">Retour à la flotte</button>`)}`;
   if (!TABS.some((t) => t[0] === ui.tab)) ui.tab = 'prep';
   const body = ui.tab === 'maint' ? tabMaint(s, b, ui, now)
-    : ui.tab === 'archives' ? tabArchives(s, b, ui) : ui.tab === 'starlink' ? tabStarlink(b, ui) : ui.tab === 'reglages' ? tabReglages(s, b, ui) : tabPrep(s, b, ui, now);
-  return header(s, b, ui, now) + `<div class="tabpane" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>${ui.taskMenu && ui.tab === 'prep' ? taskMenu(b, ui.taskMenu) : ''}`;
+    : ui.tab === 'etat' ? tabEtat(b, ui) : ui.tab === 'archives' ? tabArchives(s, b, ui) : ui.tab === 'starlink' ? tabStarlink(b, ui) : ui.tab === 'reglages' ? tabReglages(s, b, ui) : tabPrep(s, b, ui, now);
+  return header(s, b, ui, now) + `<div class="tabpane" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>${ui.taskMenu && ui.tab === 'prep' ? taskMenu(b, ui.taskMenu) : ''}${ui.condMenu && ui.tab === 'etat' ? condSheet(b, ui.condMenu) : ''}`;
 }
 
 // ---- Réservations : dossier, client, skipper, hôtesse, options (sous « Prochain départ ») ----------------
