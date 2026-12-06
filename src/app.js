@@ -34,7 +34,7 @@ const TECH_PAGES = new Set(['overview', 'boat', 'backup', 'retour', 'etat']); //
 const TECH_ACTS = new Set(['nav', 'open', 'tab', 'filter', 'resetFilters', 'undo', 'theme', 'palette', 'palRun', 'print', 'copyWA',
   'tgl', 'blk', 'later', 'del', 'delp', 'voice', 'obsF', 'banner', 'logout', 'logoutKeep', 'logoutForce', 'confirmNo',
   'pjMore', 'fOpen', 'fClose', 'baseAll', 'depAsk', 'dep', 'retAsk', 'retGo', 'depYes', 'retYes', 'depNo',
-  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'cMenu', 'cMenuNo', 'cEdit', 'cEditNo', 'toCond', 'condDone', 'condPrep', 'condDel', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
+  'engDone', 'engFix', 'tEdit', 'tEditNo', 'tMenu', 'tMenuNo', 'cMenu', 'cMenuNo', 'cEdit', 'cEditNo', 'condImp', 'toCond', 'condDone', 'condPrep', 'condDel', 'slShow', 'slCopy', 'slShare', 'slSet', 'rSet', 'rOpen', 'rNext', 'rDone', 'rRecapNo', 'rValidate', 'rCancel', 'rCancelNo', 'rCancelYes', 'rPrint', 'rView']);
 const TECH_CHG = new Set(['hours', 'baseFilter', 'rNote', 'rBill', 'rNum', 'rText', 'engF', 'sl']);
 const TECH_MAINT = new Set(['date', 'hours', 'notes']);
 const TECH_FORMS = new Set(['obs', 'pwd', 'firstPwd', 'login', 'tRename', 'condAdd', 'cRename']);
@@ -473,6 +473,7 @@ document.addEventListener('click', (e) => {
     case 'cEditNo': delete ui.drafts[`ce-${ui.editCond}`]; ui.editCond = null; render(); break;
     case 'toCond': M('Mis dans l’état du bateau', (st) => A.toCondition(st, id, d.tid, remote.user?.name || '')); break;
     case 'condDone': M('', (st) => A.conditionDone(st, id, d.cid, remote.user?.name || '')); break;
+    case 'condImp': M('', (st) => A.conditionImportant(st, id, d.cid)); break;
     case 'condPrep': M('Remis dans la préparation', (st) => A.conditionToPrep(st, id, d.cid)); break;
     case 'condDel': M('Point retiré', (st) => A.conditionDelete(st, id, d.cid)); break;
     case 'tMenuNo': ui.taskMenu = null; render(); break;

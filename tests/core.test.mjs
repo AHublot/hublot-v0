@@ -622,6 +622,12 @@ test('état du bateau : observation déplacée, hors préparation, gardée au d�
   assert.equal(c.done, true); assert.ok(c.doneAt);
   A.conditionToPrep(s, id, b.condition[0].id);
   assert.ok(b.tasks.some((x) => x.title === 'Éclat gel coat jupe tribord' && !x.done));
+  const before3 = JSON.parse(JSON.stringify(b));
+  const imp = b.condition.find((x) => !x.done);
+  A.conditionImportant(s, id, imp.id);
+  assert.equal(imp.blocked, true);
+  assert.deepEqual(deniedOps('tech', diffBoat(before3, b), before3), []);
+  A.conditionImportant(s, id, imp.id); assert.equal(imp.blocked, undefined);
   const r = b.condition.find((x) => !x.done);
   assert.equal(A.renameCondition(s, id, r.id, '  Trace   boiserie du carré (porte) '), true);
   assert.equal(r.title, 'Trace boiserie du carré (porte)');

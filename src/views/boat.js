@@ -310,8 +310,10 @@ function obsLine(o, b) {
 // ---- État du bateau : points sans échéance, traités quand on a le temps -------------------------------------
 function condItems(b, c) {
   const it = (act, icn, label, cls = '') => `<button type="button" class="topt ${cls}" data-act="${act}" data-menu="1" data-id="${b.id}" data-cid="${c.id}">${ic(icn)}<span>${label}</span></button>`;
-  return `${it('cEdit', 'edit', 'Modifier le texte')}${c.done ? '' : it('condPrep', 'list', 'À faire maintenant (dans la préparation)')}${it('condDel', 'x', 'Supprimer', 'danger')}`;
+  return `${it('cEdit', 'edit', 'Modifier le texte')}${c.done ? '' : it('condImp', 'alert', c.blocked ? 'Retirer « important »' : 'Marquer important', c.blocked ? 'on imp' : 'imp')}${c.done ? '' : it('condPrep', 'list', 'À faire maintenant (dans la préparation)')}${it('condDel', 'x', 'Supprimer', 'danger')}`;
 }
+/** Ordre des petits travaux : les importants d'abord, puis du plus ancien au plus récent. */
+export const condOrder = (x, y) => (!!y.blocked - !!x.blocked) || String(x.origin || x.at).localeCompare(String(y.origin || y.at));
 export function condSheet(b, cid) {
   const c = (b.condition || []).find((x) => x.id === cid);
   if (!c) return '';
@@ -322,15 +324,16 @@ export function condSheet(b, cid) {
 export function condRow(b, c, open = null, editing = null) {
   const meta = [`Noté le ${esc(fmtD(c.origin || c.at))}${c.notedBy || c.by ? ` · ${esc(c.notedBy || c.by)}` : ''}`];
   if (c.done && c.doneAt) meta.push(`Réglé le ${esc(fmtD(c.doneAt))}${c.doneBy ? ` · ${esc(c.doneBy)}` : ''}`);
-  return `<li class="task ${editing === c.id ? 'editing' : ''} ${c.done ? 'done' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" aria-label="Réglé : ${esc(c.title)}" data-act="condDone" data-id="${b.id}" data-cid="${c.id}" data-fk="cd-${c.id}">${ic('check')}</button>
+  const imp = c.blocked && !c.done ? `<b class="t-bad imp" title="Important" aria-label="Important">${ic('alert')}</b>` : '';
+  return `<li class="task ${imp ? 'blocked' : ''} ${editing === c.id ? 'editing' : ''} ${c.done ? 'done' : ''}"><button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" aria-label="Réglé : ${esc(c.title)}" data-act="condDone" data-id="${b.id}" data-cid="${c.id}" data-fk="cd-${c.id}">${ic('check')}</button>
     <div class="tbody">${editing === c.id
       ? `<form class="tedit" data-form="cRename" data-id="${b.id}" data-cid="${c.id}"><input name="title" value="${esc(c.title)}" data-draft="ce-${c.id}" aria-label="Modifier le point" autocomplete="off" autofocus><div class="row gap"><button type="submit" class="btn pri sm">Enregistrer</button><button type="button" class="btn sm" data-act="cEditNo">Annuler</button></div></form>`
-      : `<div class="ttl">${esc(c.title)}<button type="button" class="ttl-ed" title="Modifier le texte" data-act="cEdit" data-id="${b.id}" data-cid="${c.id}" aria-label="Modifier : ${esc(c.title)}">${ic('edit')}</button></div>`}<div class="tmeta">${meta.join('<span>·</span>')}</div></div>
+      : `<div class="ttl">${esc(c.title)}<button type="button" class="ttl-ed" title="Modifier le texte" data-act="cEdit" data-id="${b.id}" data-cid="${c.id}" aria-label="Modifier : ${esc(c.title)}">${ic('edit')}</button></div>`}<div class="tmeta">${imp}${meta.join('<span>·</span>')}</div></div>
     <button type="button" class="tmore ${open === c.id ? 'on' : ''}" data-act="cMenu" data-id="${b.id}" data-cid="${c.id}" aria-haspopup="menu" aria-expanded="${open === c.id}" aria-label="Actions : ${esc(c.title)}">${ic('more')}</button>${open === c.id ? `<div class="tpop-back" data-act="cMenuNo"></div><div class="tpop" role="menu">${condItems(b, c)}</div>` : ''}</li>`;
 }
 function tabEtat(b, ui) {
   const list = b.condition || [];
-  const open = list.filter((c) => !c.done).sort((x, y) => String(x.origin || x.at).localeCompare(String(y.origin || y.at)));
+  const open = list.filter((c) => !c.done).sort(condOrder);
   const done = list.filter((c) => c.done).sort((x, y) => String(y.doneAt || '').localeCompare(String(x.doneAt || '')));
   const m = ui.condMenu || null;
   const draft = ui.drafts[`cond-${b.id}`] || '';

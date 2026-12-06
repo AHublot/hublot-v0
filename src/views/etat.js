@@ -1,12 +1,12 @@
 // Page « Petits travaux » : tous les points de l'état des bateaux de la flotte, pour organiser les journées calmes.
 import { esc, plural } from '../util.js';
 import { sortBoats, baseLabel } from '../model.js';
-import { condRow, condSheet } from './boat.js';
+import { condRow, condSheet, condOrder } from './boat.js';
 import { empty } from './common.js';
 
 const menuSheet = (s, cid) => { const b = s.boats.find((x) => (x.condition || []).some((c) => c.id === cid)); return b ? condSheet(b, cid) : ''; };
 export function etatView(s, ui) {
-  const rows = sortBoats(s.boats).map((b) => ({ b, items: (b.condition || []).filter((c) => !c.done).sort((x, y) => String(x.origin || x.at).localeCompare(String(y.origin || y.at))) })).filter((x) => x.items.length);
+  const rows = sortBoats(s.boats).map((b) => ({ b, items: (b.condition || []).filter((c) => !c.done).sort(condOrder) })).filter((x) => x.items.length);
   const n = rows.reduce((a, x) => a + x.items.length, 0);
   const m = ui.condMenu || null;
   return `<div class="page-head"><div><h1>Petits travaux</h1><p class="mut">${n ? `${plural(n, 'point', 'points')} sur ${plural(rows.length, 'bateau', 'bateaux')}, à faire quand on a le temps.` : 'Aucun point noté.'}</p></div></div>

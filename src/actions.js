@@ -76,6 +76,13 @@ export function conditionToPrep(s, id, cid) {
   (b.inRental ? b.pendingOnReturn : b.tasks).push(mkTask(c.title, false, { origin: c.origin || todayStr(), ...keep, ...(b.inRental ? { carried: true } : {}) }));
   log(b, `État du bateau → préparation : ${c.title}`);
 }
+/** Petit travail « important » : en rouge, en haut de la liste (comme une observation). */
+export function conditionImportant(s, id, cid) {
+  const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
+  if (!c) return;
+  if (c.blocked) delete c.blocked; else c.blocked = true;
+  log(b, `État du bateau, ${c.blocked ? 'marqué important' : 'plus important'} : ${c.title}`);
+}
 export function renameCondition(s, id, cid, title) {
   const b = find(s, id), c = (b.condition || []).find((x) => x.id === cid);
   const v = String(title || '').replace(/\s+/g, ' ').trim();
